@@ -1,123 +1,178 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
-import { TrackingState, TrackingMode, LocationPoint } from "@/types/session";
-import { PradakshinaCountingEngine } from "@/lib/counting-engine";
-import { calculateDestinationPoint } from "@/lib/geo-utils";
-import { BrowserLocationProvider, LocationError } from "@/lib/location-provider";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { LocationPoint, TrackingMode, TrackingState } from "@/types/session";
 import {
-  ActiveSessionData,
-  UserSettings,
-  loadUserSettings,
-  saveUserSettings,
-  CompletedSessionRecord,
-  saveCompletedSession,
-  saveActiveSession,
-  loadActiveSession,
+  PradakshinaCountingEngine,
+  type CountingEngineConfig,
+  type ProcessLocationResult,
+} from "@/lib/counting-engine";
+import { averageLocation, calculateDestinationPoint } from "@/lib/geo-utils";
+import { BrowserLocationProvider, type LocationError } from "@/lib/location-provider";
+import {
+  type ActiveSessionData,
+  type CompletedSessionRecord,
+  type UserSettings,
   clearActiveSession,
+  loadActiveSession,
+  loadUserSettings,
+  normalizeUserSettings,
+  saveActiveSession,
+  saveCompletedSession,
+  saveUserSettings,
 } from "@/lib/session-storage";
 import { soundManager } from "@/lib/audio-chime";
+import { advanceShloka, pickShlokaForThisVisit } from "@/lib/shlokas";
 
-export interface UsePradakshinaSessionReturn {
-  target: number;
-  count: number;
-  state: TrackingState;
-  mode: TrackingMode;
-  startPoint: LocationPoint | null;
-  currentLocation: LocationPoint | null;
-  locationError: LocationError | null;
-  logMessages: string[];
-  settings: UserSettings;
-  completedSummary: CompletedSessionRecord | null;
-  showHistoryModal: boolean;
-  showSettingsModal: boolean;
-  countdown: number | null;
-  setShowHistoryModal: (show: boolean) => void;
-  setShowSettingsModal: (show: boolean) => void;
-  clearCompletedSummary: () => void;
-  updateSettings: (newSettings: UserSettings) => void;
-  selectTarget: (target: number) => void;
-  setMode: (mode: TrackingMode) => void;
-  startSession: () => Promise<void>;
-  startWithCountdown: () => void;
-  cancelCountdown: () => void;
-  pauseSession: () => void;
-  resumeSession: () => void;
-  endSession: () => void;
-  simulateDeparture: () => void;
-  simulateReturn: () => void;
-  simulateStayAtStart: () => void;
-  simulateCompleteCycle: () => void;
+/** Seconds of stillness before the walk, used to gather GPS fixes for Point A. */
+const COUNTDOWN_SECONDS = 3;
+/** How long to keep searching for a usable fix after the countdown. */
+const LOCATE_TIMEOUT_MS = 20000;
+/** Most recent good fixes averaged into Point A. */
+const POINT_A_SAMPLES = 5;
+
+type Phase = "idle" | "countdown" | "locating" | "tracking" | "done";
+
+export interface LocatingInfo {
+  bestAccuracy: number | null;
+  neededAccuracy: number;
 }
 
-const DEFAULT_SIMULATED_START: LocationPoint = {
+const SIMULATED_START: LocationPoint = {
   latitude: 12.9716,
   longitude: 77.5946,
-  accuracy: 4.5,
+  accuracy: 4,
   timestamp: 0,
 };
 
-export function usePradakshinaSession(): UsePradakshinaSessionReturn {
-  const [initialActiveSession] = useState<ActiveSessionData | null>(() => loadActiveSession());
+interface Boot {
+  settings: UserSettings;
+  active: ActiveSessionData | null;
+  shlokaIndex: number;
+}
 
-  const [target, setTarget] = useState<number>(() => initialActiveSession?.target ?? 108);
-  const [count, setCount] = useState<number>(() => initialActiveSession?.count ?? 0);
-  const [state, setState] = useState<TrackingState>(() => initialActiveSession?.state ?? "idle");
-  const [mode, setMode] = useState<TrackingMode>(() => initialActiveSession?.mode ?? "gps");
-  const [startPoint, setStartPoint] = useState<LocationPoint | null>(() => initialActiveSession?.startPoint ?? null);
-  const [currentLocation, setCurrentLocation] = useState<LocationPoint | null>(() => initialActiveSession?.startPoint ?? null);
-  const [locationError, setLocationError] = useState<LocationError | null>(null);
+function loadBoot(): Boot {
+  return {
+    settings: loadUserSettings(),
+    active: loadActiveSession(),
+    shlokaIndex: pickShlokaForThisVisit(),
+  };
+}
+
+function engineConfigFrom(s: UserSettings): Partial<CountingEngineConfig> {
+  return {
+    departureRadiusMeters: s.departureRadiusMeters,
+    returnRadiusMeters: s.returnRadiusMeters,
+    maxAccuracyThresholdMeters: s.maxAccuracyThresholdMeters,
+    confirmationReadings: s.confirmationReadings,
+  };
+}
+
+function vibrate(pattern: number | number[]): void {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    try {
+      navigator.vibrate(pattern);
+    } catch {
+      // Unsupported; ignore.
+    }
+  }
+}
+
+export function usePradakshinaSession() {
+  // Read everything saved on this device once, before the first render.
+  const [boot] = useState<Boot>(loadBoot);
+
+  const [engine] = useState(() => {
+    const e = new PradakshinaCountingEngine(engineConfigFrom(boot.settings));
+    const saved = boot.active;
+    if (saved?.startPoint) {
+      e.restore({
+        startPoint: saved.startPoint,
+        target: saved.target,
+        count: saved.count,
+        state: saved.state,
+        previousState: saved.previousState,
+        distanceMeters: saved.totalDistanceMeters,
+      });
+    }
+    return e;
+  });
+  const [provider] = useState(() => new BrowserLocationProvider());
+
+  const [settings, setSettings] = useState<UserSettings>(boot.settings);
+  const [target, setTarget] = useState<number>(boot.active?.target ?? 108);
+  const [count, setCount] = useState<number>(() => engine.getCount());
+  const [state, setState] = useState<TrackingState>(() => engine.getState());
+  const [sessionMode, setSessionMode] = useState<TrackingMode>(
+    boot.active?.mode ?? (boot.settings.practiceMode ? "simulated" : "gps")
+  );
+  const [startPoint, setStartPoint] = useState<LocationPoint | null>(boot.active?.startPoint ?? null);
+  const [currentFix, setCurrentFix] = useState<LocationPoint | null>(null);
+  const [distanceMeters, setDistanceMeters] = useState<number>(() => engine.getDistanceMeters());
+  const [error, setError] = useState<LocationError | null>(null);
   const [logMessages, setLogMessages] = useState<string[]>(() =>
-    initialActiveSession
-      ? [`Restored active session: ${initialActiveSession.count}/${initialActiveSession.target} rounds.`]
-      : []
+    boot.active ? [`Session restored at ${engine.getCount()} of ${engine.getTarget()} rounds.`] : []
   );
-  const [settings, setSettings] = useState<UserSettings>(() => loadUserSettings());
-  const [completedSummary, setCompletedSummary] = useState<CompletedSessionRecord | null>(null);
-  const [showHistoryModal, setShowHistoryModal] = useState<boolean>(false);
-  const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
+  const [summary, setSummary] = useState<CompletedSessionRecord | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [locating, setLocating] = useState<LocatingInfo | null>(null);
+  const [shlokaIndex, setShlokaIndex] = useState<number>(boot.shlokaIndex);
 
-  const countdownTimersRef = useRef<NodeJS.Timeout[]>([]);
-  const sessionStartTimeRef = useRef<number>(initialActiveSession?.startedAt ?? 0);
-  const engineRef = useRef<PradakshinaCountingEngine>(
-    new PradakshinaCountingEngine({
-      departureRadiusMeters: settings.departureRadiusMeters,
-      returnRadiusMeters: settings.returnRadiusMeters,
-      maxAccuracyThresholdMeters: settings.maxAccuracyThresholdMeters,
-    })
+  // Refs hold the latest values for GPS callbacks, so they never act on stale settings.
+  const settingsRef = useRef<UserSettings>(boot.settings);
+  const targetRef = useRef<number>(boot.active?.target ?? 108);
+  const modeRef = useRef<TrackingMode>(boot.active?.mode ?? "gps");
+  const phaseRef = useRef<Phase>(
+    boot.active ? (engine.getState() === "completed" ? "done" : "tracking") : "idle"
   );
-  const locationProviderRef = useRef<BrowserLocationProvider>(new BrowserLocationProvider());
+  const sessionIdRef = useRef<string>(boot.active?.id ?? "");
+  const startedAtRef = useRef<number>(boot.active?.startedAt ?? 0);
+  const samplesRef = useRef<LocationPoint[]>([]);
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
-
-  // Sync settings changes into the Counting Engine
-  const updateSettings = useCallback((newSettings: UserSettings) => {
-    setSettings(newSettings);
-    saveUserSettings(newSettings);
-    engineRef.current.setConfig({
-      departureRadiusMeters: newSettings.departureRadiusMeters,
-      returnRadiusMeters: newSettings.returnRadiusMeters,
-      maxAccuracyThresholdMeters: newSettings.maxAccuracyThresholdMeters,
-    });
-  }, []);
+  const recordedRef = useRef<boolean>(false);
+  const shlokaRef = useRef<number>(boot.shlokaIndex);
 
   const addLog = useCallback((msg: string) => {
-    const timestamp = new Date().toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-    setLogMessages((prev) => [`[${timestamp}] ${msg}`, ...prev.slice(0, 24)]);
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    setLogMessages((prev) => [`[${time}] ${msg}`, ...prev.slice(0, 24)]);
   }, []);
 
-  // Screen Wake Lock
+  const syncFromEngine = useCallback(() => {
+    setCount(engine.getCount());
+    setState(engine.getState());
+    setDistanceMeters(engine.getDistanceMeters());
+  }, [engine]);
+
+  /** Saves the live session so a refresh or a closed tab can resume it. */
+  const persist = useCallback(() => {
+    const st = engine.getState();
+    const sp = engine.getStartPoint();
+    if (!sp || st === "idle" || st === "completed") {
+      clearActiveSession();
+      return;
+    }
+    saveActiveSession({
+      id: sessionIdRef.current,
+      target: engine.getTarget(),
+      count: engine.getCount(),
+      startPoint: sp,
+      state: st,
+      previousState: engine.getPreviousState(),
+      mode: modeRef.current,
+      startedAt: startedAtRef.current,
+      updatedAt: Date.now(),
+      totalDistanceMeters: engine.getDistanceMeters(),
+    });
+  }, [engine]);
+
   const acquireWakeLock = useCallback(async () => {
-    if (typeof window !== "undefined" && "wakeLock" in navigator) {
-      try {
-        wakeLockRef.current = await navigator.wakeLock.request("screen");
-      } catch {
-        // Ignored
-      }
+    if (typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
+    if (wakeLockRef.current && !wakeLockRef.current.released) return;
+    try {
+      wakeLockRef.current = await navigator.wakeLock.request("screen");
+    } catch {
+      // Denied (e.g. battery saver). The app still works; the screen may sleep.
     }
   }, []);
 
@@ -128,402 +183,417 @@ export function usePradakshinaSession(): UsePradakshinaSessionReturn {
     }
   }, []);
 
-  // Sensory feedback (haptic vibration + bell chime + voice)
-  const triggerFeedback = useCallback(
-    (type: "round" | "complete", currentRound?: number) => {
-      // Haptics
-      if (settings.hapticFeedback && typeof window !== "undefined" && "vibrate" in navigator) {
-        try {
-          if (type === "round") {
-            navigator.vibrate(120);
-          } else if (type === "complete") {
-            navigator.vibrate([150, 80, 150, 80, 300]);
-          }
-        } catch {
-          // Ignored
-        }
-      }
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((t) => clearTimeout(t));
+    timersRef.current = [];
+  }, []);
 
-      // Temple Bell Chime
-      if (settings.soundChime) {
-        if (type === "round") {
-          soundManager.playRoundBell();
-        } else if (type === "complete") {
-          soundManager.playCompletionChime();
-        }
-      }
+  const later = useCallback((fn: () => void, ms: number) => {
+    timersRef.current.push(setTimeout(fn, ms));
+  }, []);
 
-      // Voice Announcement (for pocket-safe hands-free walking)
-      if (settings.voiceAnnouncement && currentRound !== undefined) {
-        soundManager.speakRoundCount(currentRound, target);
-      }
-    },
-    [settings.hapticFeedback, settings.soundChime, settings.voiceAnnouncement, target]
-  );
-
-  // Synchronize engine if active session was restored
-  useEffect(() => {
-    if (initialActiveSession?.startPoint) {
-      engineRef.current.start(initialActiveSession.startPoint, initialActiveSession.target);
+  const feedback = useCallback((kind: "tick" | "begin" | "round" | "complete", round?: number) => {
+    const s = settingsRef.current;
+    if (s.hapticFeedback) {
+      if (kind === "tick") vibrate(60);
+      else if (kind === "begin") vibrate([100, 50, 100]);
+      else if (kind === "round") vibrate(120);
+      else vibrate([150, 80, 150, 80, 300]);
     }
-  }, [initialActiveSession]);
-
-  // Persist active session changes
-  useEffect(() => {
-    if (state === "waiting-for-departure" || state === "waiting-for-return" || state === "paused") {
-      saveActiveSession({
-        id: `session_${sessionStartTimeRef.current}`,
-        target,
-        count,
-        startPoint,
-        state,
-        mode,
-        startedAt: sessionStartTimeRef.current,
-        updatedAt: Date.now(),
-        totalDistanceMeters: count * (settings.departureRadiusMeters * 2.5),
-      });
-    } else if (state === "idle" || state === "completed") {
-      clearActiveSession();
+    if (s.soundChime) {
+      if (kind === "tick") soundManager.playCountdownTick(1);
+      else if (kind === "round" || kind === "begin") soundManager.playRoundBell();
+      else soundManager.playCompletionChime();
     }
-  }, [state, count, target, startPoint, mode, settings.departureRadiusMeters]);
+    if (s.voiceAnnouncement && round !== undefined && (kind === "round" || kind === "complete")) {
+      soundManager.speakRoundCount(round, targetRef.current);
+    }
+  }, []);
 
-  const selectTarget = useCallback(
-    (newTarget: number) => {
-      if (state !== "idle" && state !== "completed") return;
-      setTarget(newTarget);
-    },
-    [state]
-  );
+  const showNextShloka = useCallback(() => {
+    const next = advanceShloka(shlokaRef.current);
+    shlokaRef.current = next;
+    setShlokaIndex(next);
+  }, []);
 
-  const handleToggleMode = useCallback(
-    (newMode: TrackingMode) => {
-      if (state !== "idle" && state !== "completed") return;
-      setMode(newMode);
-      setLocationError(null);
-      addLog(`Tracking mode switched to ${newMode === "gps" ? "Real GPS" : "Simulator"}.`);
-    },
-    [state, addLog]
-  );
-
-  const recordCompletion = useCallback(
+  /** Saves a finished session to history exactly once. */
+  const recordSession = useCallback(
     (finalCount: number) => {
-      const durationSeconds = Math.max(1, Math.round((Date.now() - sessionStartTimeRef.current) / 1000));
-      const approxDistance = Math.round(finalCount * (settings.departureRadiusMeters * 2.5));
-
+      if (recordedRef.current) return;
+      recordedRef.current = true;
+      const endedAt = Date.now();
       const record: CompletedSessionRecord = {
-        id: `session_${Date.now()}`,
-        date: new Date().toLocaleDateString(undefined, {
+        id: sessionIdRef.current || `session_${endedAt}`,
+        date: new Date(endedAt).toLocaleDateString(undefined, {
           weekday: "short",
           month: "short",
           day: "numeric",
           year: "numeric",
         }),
-        startedAt: sessionStartTimeRef.current,
-        endedAt: Date.now(),
-        durationSeconds,
-        targetRounds: target,
+        startedAt: startedAtRef.current,
+        endedAt,
+        durationSeconds: Math.max(1, Math.round((endedAt - startedAtRef.current) / 1000)),
+        targetRounds: engine.getTarget(),
         completedRounds: finalCount,
-        approximateDistanceMeters: approxDistance,
-        mode,
+        approximateDistanceMeters: Math.round(engine.getDistanceMeters()),
+        mode: modeRef.current,
       };
-
       saveCompletedSession(record);
-      setCompletedSummary(record);
+      setSummary(record);
       clearActiveSession();
     },
-    [target, mode, settings.departureRadiusMeters]
+    [engine]
   );
 
-  const startSession = useCallback(async () => {
-    setLocationError(null);
-    setCompletedSummary(null);
-    sessionStartTimeRef.current = Date.now();
-    const engine = engineRef.current;
+  const stopTracking = useCallback(() => {
+    provider.stop();
+    releaseWakeLock();
+  }, [provider, releaseWakeLock]);
 
-    if (mode === "gps") {
-      try {
-        addLog("Locking GPS fix for starting location (Point A)...");
-        const initialGps = await locationProviderRef.current.getCurrentPosition();
+  /** Averages the best recent fixes into Point A and starts counting. */
+  const lockPointA = useCallback(
+    (fixes: LocationPoint[]) => {
+      const used = fixes.slice(-POINT_A_SAMPLES);
+      const averaged = averageLocation(used);
+      if (!averaged) return;
+      const s = settingsRef.current;
+      const pointA: LocationPoint = { ...averaged };
 
-        if (initialGps.accuracy > settings.maxAccuracyThresholdMeters) {
-          addLog(`Warning: Initial GPS accuracy is ±${Math.round(initialGps.accuracy)}m. Waiting for stronger satellite fix...`);
-        }
+      engine.setConfig(engineConfigFrom(s));
+      engine.start(pointA, targetRef.current);
+      recordedRef.current = false;
+      startedAtRef.current = Date.now();
+      sessionIdRef.current = `session_${startedAtRef.current}`;
+      phaseRef.current = "tracking";
 
-        const res = engine.start(initialGps, target);
-        setStartPoint(initialGps);
-        setCurrentLocation(initialGps);
-        setCount(res.count);
-        setState(res.state);
-
-        acquireWakeLock();
-
-        addLog(
-          `Point A registered via GPS (${initialGps.latitude.toFixed(5)}, ${initialGps.longitude.toFixed(
-            5
-          )}) with accuracy ±${Math.round(initialGps.accuracy)}m. Walk away (>${settings.departureRadiusMeters}m) to start round.`
-        );
-
-        locationProviderRef.current.start(
-          (point) => {
-            setCurrentLocation(point);
-            const processRes = engine.processLocation(point);
-            setState(processRes.state);
-            setCount(processRes.count);
-
-            if (processRes.event === "DEPARTURE_DETECTED") {
-              addLog(
-                `GPS: Left Point A (${Math.round(processRes.distanceToStartMeters || 0)}m away). Walking round. Return to count.`
-              );
-            } else if (processRes.event === "RETURN_DETECTED") {
-              triggerFeedback("round", processRes.count);
-              addLog(
-                `GPS: Returned to Point A (${Math.round(processRes.distanceToStartMeters || 0)}m). Count +1 (${processRes.count}/${target}).`
-              );
-            } else if (processRes.event === "TARGET_COMPLETED") {
-              triggerFeedback("complete", processRes.count);
-              releaseWakeLock();
-              locationProviderRef.current.stop();
-              recordCompletion(processRes.count);
-              addLog(`GPS: Target of ${target} completed! 🙏`);
-            } else if (processRes.event === "READING_REJECTED_ACCURACY") {
-              addLog(`GPS: Reading ignored (Accuracy ±${Math.round(point.accuracy)}m is worse than ${settings.maxAccuracyThresholdMeters}m threshold).`);
-            }
-          },
-          (error) => {
-            setLocationError(error);
-            addLog(`GPS Error: ${error.message} - ${error.userGuidance}`);
-          }
-        );
-      } catch (err) {
-        const error = err as LocationError;
-        setLocationError(error);
-        addLog(`Cannot start GPS session: ${error.message || "Location request failed."}`);
-      }
-    } else {
-      // Simulator Mode
-      const initialPoint: LocationPoint = {
-        ...DEFAULT_SIMULATED_START,
-        timestamp: Date.now(),
-      };
-      const res = engine.start(initialPoint, target);
-      setStartPoint(initialPoint);
-      setCurrentLocation(initialPoint);
-      setCount(res.count);
-      setState(res.state);
+      setStartPoint(pointA);
+      setLocating(null);
+      setError(null);
+      setCountdown(0); // "Begin"
+      later(() => setCountdown(null), 900);
+      syncFromEngine();
+      persist();
       acquireWakeLock();
+      feedback("begin");
 
       addLog(
-        `Simulator session started. Point A at (${initialPoint.latitude.toFixed(4)}, ${initialPoint.longitude.toFixed(
-          4
-        )}). Target: ${target}. Waiting to depart (>${settings.departureRadiusMeters}m).`
+        modeRef.current === "gps"
+          ? `Point A set (±${Math.round(pointA.accuracy)}m from ${used.length} readings). Walk more than ${s.departureRadiusMeters}m away to begin a round.`
+          : "Practice session started. Use the practice buttons below to walk."
       );
-    }
-  }, [mode, target, settings.maxAccuracyThresholdMeters, settings.departureRadiusMeters, addLog, acquireWakeLock, triggerFeedback, releaseWakeLock, recordCompletion]);
+    },
+    [engine, later, syncFromEngine, persist, acquireWakeLock, feedback, addLog]
+  );
 
-  // Cancel Countdown
-  const cancelCountdown = useCallback(() => {
-    countdownTimersRef.current.forEach((t) => clearTimeout(t));
-    countdownTimersRef.current = [];
+  const failLocating = useCallback(() => {
+    if (phaseRef.current !== "locating") return;
+    const s = settingsRef.current;
+    const best = samplesRef.current.reduce<number | null>(
+      (min, p) => (min === null ? p.accuracy : Math.min(min, p.accuracy)),
+      null
+    );
+    provider.stop();
+    clearTimers();
+    phaseRef.current = "idle";
+    setLocating(null);
     setCountdown(null);
-    addLog("Start cancelled.");
-  }, [addLog]);
+    setError({
+      code: "WEAK_SIGNAL",
+      message: "Could not get a clear GPS fix here.",
+      userGuidance:
+        best === null
+          ? "No location reading arrived. Check that Location is on, then try again in the open."
+          : `Best reading was ±${Math.round(best)}m; ±${s.maxAccuracyThresholdMeters}m is needed. Step out from under the roof or away from tall walls and try again, or raise the GPS accuracy limit in Settings.`,
+    });
+    addLog("Start stopped: GPS signal too weak.");
+  }, [provider, clearTimers, addLog]);
 
-  // 3, 2, 1 Countdown before starting session
-  const startWithCountdown = useCallback(() => {
-    if (countdown !== null) return;
-    countdownTimersRef.current.forEach((t) => clearTimeout(t));
-    countdownTimersRef.current = [];
+  const applyResult = useCallback(
+    (res: ProcessLocationResult) => {
+      syncFromEngine();
+      persist();
+      const m = Math.round(res.distanceToStartMeters ?? 0);
+      switch (res.event) {
+        case "DEPARTURE_DETECTED":
+          addLog(`Left Point A (${m}m away). Walk your round and come back.`);
+          break;
+        case "RETURN_DETECTED":
+          feedback("round", res.count);
+          addLog(`Round ${res.count} complete (${m}m from Point A). 🙏`);
+          if (settingsRef.current.newShlokaEachRound) showNextShloka();
+          break;
+        case "TARGET_COMPLETED":
+          feedback("complete", res.count);
+          stopTracking();
+          clearTimers();
+          phaseRef.current = "done";
+          recordSession(res.count);
+          addLog(`All ${res.count} rounds complete. ॐ तत् सत्`);
+          break;
+        default:
+          break;
+      }
+    },
+    [syncFromEngine, persist, addLog, feedback, showNextShloka, stopTracking, clearTimers, recordSession]
+  );
 
-    setCountdown(3);
-    if (settings.soundChime) soundManager.playCountdownTick(3);
-    if (settings.hapticFeedback && typeof window !== "undefined" && "vibrate" in navigator) {
-      try { navigator.vibrate(60); } catch {}
+  const handleFix = useCallback(
+    (point: LocationPoint) => {
+      setCurrentFix(point);
+      const phase = phaseRef.current;
+      const s = settingsRef.current;
+
+      if (phase === "countdown") {
+        samplesRef.current.push(point);
+        return;
+      }
+
+      if (phase === "locating") {
+        samplesRef.current.push(point);
+        if (point.accuracy <= s.maxAccuracyThresholdMeters) {
+          const now = Date.now();
+          lockPointA(
+            samplesRef.current.filter(
+              (p) => p.accuracy <= s.maxAccuracyThresholdMeters && now - p.timestamp < 15000
+            )
+          );
+        } else {
+          setLocating((prev) => ({
+            neededAccuracy: s.maxAccuracyThresholdMeters,
+            bestAccuracy:
+              prev?.bestAccuracy == null ? point.accuracy : Math.min(prev.bestAccuracy, point.accuracy),
+          }));
+        }
+        return;
+      }
+
+      if (phase !== "tracking") return;
+
+      // A good reading clears a temporary signal warning.
+      if (point.accuracy <= s.maxAccuracyThresholdMeters) {
+        setError((prev) => (prev && prev.code !== "PERMISSION_DENIED" ? null : prev));
+      }
+      applyResult(engine.processLocation(point));
+    },
+    [engine, lockPointA, applyResult]
+  );
+
+  const handleLocationError = useCallback(
+    (err: LocationError) => {
+      const phase = phaseRef.current;
+      const fatal = err.code === "PERMISSION_DENIED" || err.code === "NOT_SUPPORTED";
+      if (fatal) {
+        provider.stop();
+        if (phase === "countdown" || phase === "locating") {
+          clearTimers();
+          phaseRef.current = "idle";
+          setCountdown(null);
+          setLocating(null);
+        }
+      }
+      setError(err);
+      addLog(`GPS: ${err.message}`);
+    },
+    [provider, clearTimers, addLog]
+  );
+
+  const startWatching = useCallback(() => {
+    provider.start(handleFix, handleLocationError);
+  }, [provider, handleFix, handleLocationError]);
+
+  /** 3-2-1 countdown while GPS fixes are collected, then Point A is locked. */
+  const begin = useCallback(() => {
+    if (phaseRef.current !== "idle") return;
+    const s = settingsRef.current;
+    const mode: TrackingMode = s.practiceMode ? "simulated" : "gps";
+    modeRef.current = mode;
+    setSessionMode(mode);
+    setError(null);
+    setSummary(null);
+    setCurrentFix(null);
+    samplesRef.current = [];
+    clearTimers();
+    phaseRef.current = "countdown";
+
+    if (mode === "gps") startWatching();
+
+    setCountdown(COUNTDOWN_SECONDS);
+    feedback("tick");
+    for (let i = 1; i < COUNTDOWN_SECONDS; i++) {
+      later(() => {
+        setCountdown(COUNTDOWN_SECONDS - i);
+        feedback("tick");
+      }, i * 1000);
     }
 
-    const t1 = setTimeout(() => {
-      setCountdown(2);
-      if (settings.soundChime) soundManager.playCountdownTick(2);
-      if (settings.hapticFeedback && typeof window !== "undefined" && "vibrate" in navigator) {
-        try { navigator.vibrate(60); } catch {}
+    later(() => {
+      if (phaseRef.current !== "countdown") return;
+      if (modeRef.current === "simulated") {
+        lockPointA([{ ...SIMULATED_START, timestamp: Date.now() }]);
+        return;
       }
-    }, 1000);
-
-    const t2 = setTimeout(() => {
-      setCountdown(1);
-      if (settings.soundChime) soundManager.playCountdownTick(1);
-      if (settings.hapticFeedback && typeof window !== "undefined" && "vibrate" in navigator) {
-        try { navigator.vibrate(60); } catch {}
+      const limit = settingsRef.current.maxAccuracyThresholdMeters;
+      const good = samplesRef.current.filter((p) => p.accuracy <= limit);
+      if (good.length > 0) {
+        lockPointA(good);
+        return;
       }
-    }, 2000);
-
-    const t3 = setTimeout(() => {
-      setCountdown(0); // "Begin! 🙏"
-      if (settings.soundChime) soundManager.playRoundBell();
-      if (settings.hapticFeedback && typeof window !== "undefined" && "vibrate" in navigator) {
-        try { navigator.vibrate([100, 50, 100]); } catch {}
-      }
-    }, 3000);
-
-    const t4 = setTimeout(() => {
+      const best = samplesRef.current.reduce<number | null>(
+        (min, p) => (min === null ? p.accuracy : Math.min(min, p.accuracy)),
+        null
+      );
+      phaseRef.current = "locating";
       setCountdown(null);
-      startSession();
-    }, 3700);
+      setLocating({ bestAccuracy: best, neededAccuracy: limit });
+      later(failLocating, LOCATE_TIMEOUT_MS);
+      addLog("Waiting for a clearer satellite fix before setting Point A…");
+    }, COUNTDOWN_SECONDS * 1000);
+  }, [clearTimers, startWatching, feedback, later, lockPointA, failLocating, addLog]);
 
-    countdownTimersRef.current = [t1, t2, t3, t4];
-  }, [countdown, settings.soundChime, settings.hapticFeedback, startSession]);
+  const cancelStart = useCallback(() => {
+    if (phaseRef.current !== "countdown" && phaseRef.current !== "locating") return;
+    clearTimers();
+    provider.stop();
+    phaseRef.current = "idle";
+    setCountdown(null);
+    setLocating(null);
+    addLog("Start cancelled.");
+  }, [clearTimers, provider, addLog]);
 
   const pauseSession = useCallback(() => {
-    const engine = engineRef.current;
     engine.pause();
+    if (modeRef.current === "gps") provider.stop(); // saves battery while paused
     releaseWakeLock();
-    setState(engine.getState());
-    addLog("Tracking paused. Location updates will not count rounds while paused.");
-  }, [addLog, releaseWakeLock]);
+    syncFromEngine();
+    persist();
+    addLog("Paused. Rounds are not counted while paused.");
+  }, [engine, provider, releaseWakeLock, syncFromEngine, persist, addLog]);
 
   const resumeSession = useCallback(() => {
-    const engine = engineRef.current;
     engine.resume();
+    if (modeRef.current === "gps") startWatching();
     acquireWakeLock();
-    setState(engine.getState());
-    addLog(`Tracking resumed. Current status: ${engine.getState()}.`);
-  }, [addLog, acquireWakeLock]);
+    syncFromEngine();
+    persist();
+    addLog("Resumed.");
+  }, [engine, startWatching, acquireWakeLock, syncFromEngine, persist, addLog]);
 
+  /**
+   * Ends the session. A partly finished session is saved to history; a completed one
+   * was already saved when its last round was counted, so it is never saved twice.
+   */
   const endSession = useCallback(() => {
-    const engine = engineRef.current;
-    const finalCount = count;
-    engine.end();
-    locationProviderRef.current.stop();
-    releaseWakeLock();
-    clearActiveSession();
-
-    if (finalCount > 0) {
-      recordCompletion(finalCount);
+    clearTimers();
+    stopTracking();
+    const st = engine.getState();
+    if (st !== "completed" && st !== "idle" && engine.getCount() > 0) {
+      recordSession(engine.getCount());
     }
-
-    setState("idle");
-    setCount(0);
+    engine.end();
+    recordedRef.current = false;
+    phaseRef.current = "idle";
+    clearActiveSession();
     setStartPoint(null);
-    setCurrentLocation(null);
-    setLocationError(null);
-    addLog("Session ended. Tracking stopped.");
-  }, [count, addLog, releaseWakeLock, recordCompletion]);
+    setCurrentFix(null);
+    setError(null);
+    setLocating(null);
+    setCountdown(null);
+    syncFromEngine();
+  }, [clearTimers, stopTracking, engine, recordSession, syncFromEngine]);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    const provider = locationProviderRef.current;
-    return () => {
-      provider.stop();
-      releaseWakeLock();
-      countdownTimersRef.current.forEach((t) => clearTimeout(t));
-    };
-  }, [releaseWakeLock]);
+  /** From the summary: start another session with the same target. */
+  const beginAgain = useCallback(() => {
+    endSession();
+    setSummary(null);
+    begin();
+  }, [endSession, begin]);
+
+  const updateSettings = useCallback(
+    (next: UserSettings) => {
+      const normalized = normalizeUserSettings(next);
+      settingsRef.current = normalized;
+      setSettings(normalized);
+      saveUserSettings(normalized);
+      engine.setConfig(engineConfigFrom(normalized));
+    },
+    [engine]
+  );
+
+  const selectTarget = useCallback((next: number) => {
+    if (phaseRef.current !== "idle") return;
+    if (!Number.isFinite(next) || next <= 0) return;
+    targetRef.current = Math.round(next);
+    setTarget(Math.round(next));
+  }, []);
+
+  // --- Practice mode (simulated walking) -----------------------------------
+
+  const feedSimulated = useCallback(
+    (meters: number, bearing: number, repeat: number) => {
+      if (phaseRef.current !== "tracking" || modeRef.current !== "simulated") {
+        addLog("Begin a practice session first.");
+        return;
+      }
+      const base = engine.getStartPoint() ?? SIMULATED_START;
+      for (let i = 0; i < repeat; i++) {
+        const coord = calculateDestinationPoint(base, meters + i * 0.5, bearing);
+        handleFix({ ...coord, accuracy: 4, timestamp: Date.now() });
+      }
+    },
+    [engine, handleFix, addLog]
+  );
 
   const simulateDeparture = useCallback(() => {
-    const engine = engineRef.current;
-    const basePoint = startPoint || DEFAULT_SIMULATED_START;
-
-    const departedCoord = calculateDestinationPoint(basePoint, settings.departureRadiusMeters + 5, 90);
-    const point: LocationPoint = {
-      ...departedCoord,
-      accuracy: 5.0,
-      timestamp: Date.now(),
-    };
-
-    setCurrentLocation(point);
-    const res = engine.processLocation(point);
-    setState(res.state);
-    setCount(res.count);
-
-    if (res.event === "DEPARTURE_DETECTED") {
-      addLog(
-        `Left Point A (Simulated distance: ${Math.round(
-          res.distanceToStartMeters || (settings.departureRadiusMeters + 5)
-        )}m > ${settings.departureRadiusMeters}m). Walking round. Now waiting for return.`
-      );
-    } else {
-      addLog(`Departure not triggered: ${res.rejectionReason || res.event}`);
-    }
-  }, [startPoint, settings.departureRadiusMeters, addLog]);
+    feedSimulated(settingsRef.current.departureRadiusMeters + 5, 90, settingsRef.current.confirmationReadings);
+  }, [feedSimulated]);
 
   const simulateReturn = useCallback(() => {
-    const engine = engineRef.current;
-    const basePoint = startPoint || DEFAULT_SIMULATED_START;
+    feedSimulated(
+      Math.max(1, settingsRef.current.returnRadiusMeters - 4),
+      0,
+      settingsRef.current.confirmationReadings
+    );
+  }, [feedSimulated]);
 
-    const returnedCoord = calculateDestinationPoint(basePoint, Math.max(2, settings.returnRadiusMeters - 4), 0);
-    const point: LocationPoint = {
-      ...returnedCoord,
-      accuracy: 4.0,
-      timestamp: Date.now(),
-    };
-
-    setCurrentLocation(point);
-    const res = engine.processLocation(point);
-    setState(res.state);
-    setCount(res.count);
-
-    if (res.event === "RETURN_DETECTED") {
-      triggerFeedback("round", res.count);
-      addLog(
-        `Returned to Point A! Distance: ${Math.round(
-          res.distanceToStartMeters || 4
-        )}m (<${settings.returnRadiusMeters}m). Count +1 (${res.count}/${target}). Waiting for next departure.`
-      );
-    } else if (res.event === "TARGET_COMPLETED") {
-      triggerFeedback("complete", res.count);
-      releaseWakeLock();
-      recordCompletion(res.count);
-      addLog(
-        `Returned to Point A! Count +1 (${res.count}/${target}). Target reached! All rounds completed 🙏`
-      );
-    } else if (res.event === "STAY_AT_START") {
-      addLog(
-        `Ignored: Already at Point A (${Math.round(
-          res.distanceToStartMeters || 0
-        )}m). You must depart before a return counts.`
-      );
-    } else {
-      addLog(`Return ignored: ${res.rejectionReason || res.event}`);
-    }
-  }, [startPoint, target, settings.returnRadiusMeters, addLog, triggerFeedback, releaseWakeLock, recordCompletion]);
-
-  const simulateStayAtStart = useCallback(() => {
-    const engine = engineRef.current;
-    const basePoint = startPoint || DEFAULT_SIMULATED_START;
-
-    const jitterCoord = calculateDestinationPoint(basePoint, 3, 180);
-    const point: LocationPoint = {
-      ...jitterCoord,
-      accuracy: 6.0,
-      timestamp: Date.now(),
-    };
-
-    setCurrentLocation(point);
-    const res = engine.processLocation(point);
-    setState(res.state);
-    setCount(res.count);
-
-    if (res.event === "STAY_AT_START") {
-      addLog(
-        `GPS jitter near Point A (${Math.round(
-          res.distanceToStartMeters || 3
-        )}m). Count stays ${res.count}/${target}. Duplicate count prevented.`
-      );
-    } else {
-      addLog(`Reading processed: ${res.event}`);
-    }
-  }, [startPoint, target, addLog]);
+  const simulateJitter = useCallback(() => {
+    feedSimulated(2, 180, 1);
+    addLog("Small movement near Point A: no round added.");
+  }, [feedSimulated, addLog]);
 
   const simulateCompleteCycle = useCallback(() => {
-    const engine = engineRef.current;
-    if (engine.getState() === "idle") {
-      addLog("Start session first before simulating a cycle.");
-      return;
-    }
     simulateDeparture();
-    setTimeout(() => {
-      simulateReturn();
-    }, 150);
-  }, [simulateDeparture, simulateReturn, addLog]);
+    later(simulateReturn, 250);
+  }, [simulateDeparture, simulateReturn, later]);
+
+  // --- Effects ---------------------------------------------------------------
+
+  // Resume GPS for a session restored after a refresh; clean up on unmount.
+  useEffect(() => {
+    if (phaseRef.current === "tracking" && modeRef.current === "gps" && engine.getState() !== "paused") {
+      startWatching();
+      acquireWakeLock();
+    }
+    return () => {
+      provider.stop();
+      clearTimers();
+      releaseWakeLock();
+    };
+  }, [engine, provider, startWatching, acquireWakeLock, clearTimers, releaseWakeLock]);
+
+  // Browsers drop the screen wake lock when the tab is hidden; take it back on return.
+  useEffect(() => {
+    const walking = state === "waiting-for-departure" || state === "waiting-for-return";
+    if (!walking || typeof document === "undefined") return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") acquireWakeLock();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [state, acquireWakeLock]);
+
+  const isStarting = countdown !== null || locating !== null;
+  const mode: TrackingMode =
+    state === "idle" && !isStarting ? (settings.practiceMode ? "simulated" : "gps") : sessionMode;
 
   return {
     target,
@@ -531,29 +601,31 @@ export function usePradakshinaSession(): UsePradakshinaSessionReturn {
     state,
     mode,
     startPoint,
-    currentLocation,
-    locationError,
+    currentFix,
+    distanceMeters,
+    error,
     logMessages,
     settings,
-    completedSummary,
-    showHistoryModal,
-    showSettingsModal,
+    summary,
     countdown,
-    setShowHistoryModal,
-    setShowSettingsModal,
-    clearCompletedSummary: () => setCompletedSummary(null),
+    locating,
+    isStarting,
+    shlokaIndex,
+    showNextShloka,
+    clearSummary: () => setSummary(null),
     updateSettings,
     selectTarget,
-    setMode: handleToggleMode,
-    startSession,
-    startWithCountdown,
-    cancelCountdown,
+    begin,
+    cancelStart,
     pauseSession,
     resumeSession,
     endSession,
+    beginAgain,
     simulateDeparture,
     simulateReturn,
-    simulateStayAtStart,
+    simulateJitter,
     simulateCompleteCycle,
   };
 }
+
+export type PradakshinaSession = ReturnType<typeof usePradakshinaSession>;

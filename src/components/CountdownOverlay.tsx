@@ -1,55 +1,58 @@
 "use client";
 
 import React from "react";
+import type { LocatingInfo } from "@/hooks/use-pradakshina-session";
+import type { TrackingMode } from "@/types/session";
 
 interface CountdownOverlayProps {
-  count: number; // 3, 2, 1, or 0 (0 = "Begin!")
+  /** 3, 2, 1, or 0 (= "Begin"); null while searching for satellites */
+  count: number | null;
+  locating: LocatingInfo | null;
+  mode: TrackingMode;
   onCancel: () => void;
 }
 
-export const CountdownOverlay: React.FC<CountdownOverlayProps> = ({
-  count,
-  onCancel,
-}) => {
+/**
+ * Shown while Point A is being fixed: a short 3-2-1 of stillness (GPS readings are
+ * collected and averaged), then, if the sky is not clear enough, a patient search.
+ */
+export const CountdownOverlay: React.FC<CountdownOverlayProps> = ({ count, locating, mode, onCancel }) => {
   const isGo = count === 0;
+  const isLocating = locating !== null && count === null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="w-full max-w-xs bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-[#E8DCC8] flex flex-col items-center text-center">
-        {/* Animated Countdown Circle */}
-        <div className="relative w-28 h-28 flex items-center justify-center my-3">
-          {/* Subtle outer pulsing ring */}
-          <div className="absolute inset-0 rounded-full bg-[#FAF2E9] border-2 border-[#C47737]/40 animate-ping opacity-40 pointer-events-none" />
-
-          {/* Central circle */}
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#FAF2E9] to-[#F2EAE0] border-2 border-[#C47737] flex items-center justify-center shadow-inner">
-            <span
-              key={count}
-              className={`font-serif font-extrabold text-[#C47737] animate-in zoom-in-75 duration-300 ${
-                isGo ? "text-2xl" : "text-5xl"
-              }`}
-            >
-              {isGo ? "Begin! 🙏" : count}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-charcoal/50 backdrop-blur-sm">
+      <div className="w-full max-w-xs bg-ivory rounded-3xl p-7 shadow-2xl border border-sandstone flex flex-col items-center text-center">
+        <div className="w-28 h-28 rounded-full border-2 border-saffron/60 bg-saffron-light flex items-center justify-center">
+          {isLocating ? (
+            <span className="font-deva text-4xl text-saffron animate-pulse">ॐ</span>
+          ) : (
+            <span key={count ?? "x"} className={`font-serif font-bold text-saffron ${isGo ? "text-2xl" : "text-5xl"}`}>
+              {isGo ? "आरम्भ" : count}
             </span>
-          </div>
+          )}
         </div>
 
-        {/* Instructive Text */}
-        <h3 className="text-base font-serif font-bold text-[#3D352D] mt-2">
-          {isGo ? "Starting Pradakshina" : "Stand at Point A"}
+        <h3 className="text-base font-serif font-bold text-charcoal mt-5">
+          {isGo ? "Begin your pradakshina" : isLocating ? "Finding your place" : "Stand still at Point A"}
         </h3>
-        <p className="text-xs text-[#7C7267] mt-1 leading-relaxed max-w-[200px]">
+        <p className="text-xs text-muted-brown mt-1.5 leading-relaxed">
           {isGo
-            ? "Point A registered! Walk freely in devotion."
-            : "Stand still in front of the deity as we lock your start location."}
+            ? "Point A is set. Walk freely, with devotion."
+            : isLocating
+              ? locating.bestAccuracy === null
+                ? "Waiting for the first satellite reading…"
+                : `Signal ±${Math.round(locating.bestAccuracy)}m; needs ±${locating.neededAccuracy}m. Open sky helps.`
+              : mode === "gps"
+                ? "Face the deity and keep the phone steady while your location settles."
+                : "Practice mode: no GPS is used."}
         </p>
 
-        {/* Cancel Button */}
         {!isGo && (
           <button
             type="button"
             onClick={onCancel}
-            className="mt-6 py-1.5 px-4 rounded-xl text-xs font-semibold text-[#7C7267] hover:text-[#3D352D] hover:bg-[#FAF6F0] border border-[#E8DCC8] transition-all cursor-pointer"
+            className="mt-6 px-5 py-2 rounded-xl text-xs font-semibold text-muted-brown hover:text-charcoal border border-sandstone cursor-pointer"
           >
             Cancel
           </button>
@@ -58,4 +61,3 @@ export const CountdownOverlay: React.FC<CountdownOverlayProps> = ({
     </div>
   );
 };
-

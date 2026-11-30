@@ -1,14 +1,17 @@
 {
   "name": "pradakshina-tracker",
   "version": "0.1.0",
-  "description": "Privacy-first, mobile devotional circumambulation counter using browser satellite GPS, offline Web Audio chimes, and haptics.",
+  "description": "Privacy-first temple pradakshina counter: GPS rounds, japa-mala progress, a new shloka on every visit, temple bell and haptics.",
   "author": "Musukula Sri Charan Reddy",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/MusukulaSriCharanReddy/pradakshina-tracker.git"
   },
-  "homepage": "https://pradakshina-tracker.vercel.app",
+  "homepage": "https://pradakshina-tracker-steel.vercel.app",
   "keywords": [
     "pradakshina",
     "circumambulation",
@@ -22,11 +25,12 @@
   ],
   "private": true,
   "scripts": {
-    "dev": "next dev -H 0.0.0.0",
+    "dev": "next dev -H 0.0.0.0 -p 3108",
     "build": "next build",
-    "start": "next start -H 0.0.0.0",
+    "start": "next start -H 0.0.0.0 -p 3108",
     "lint": "eslint",
-    "test": "node --test src/**/*.test.ts"
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "next": "16.4.3",

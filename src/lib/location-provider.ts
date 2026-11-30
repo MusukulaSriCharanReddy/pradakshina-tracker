@@ -4,10 +4,10 @@
  * from the Counting Engine and UI.
  */
 
-import { LocationPoint } from "@/types/session";
+import type { LocationPoint } from "@/types/session";
 
 export interface LocationError {
-  code: "PERMISSION_DENIED" | "POSITION_UNAVAILABLE" | "TIMEOUT" | "NOT_SUPPORTED" | "UNKNOWN";
+  code: "PERMISSION_DENIED" | "POSITION_UNAVAILABLE" | "TIMEOUT" | "NOT_SUPPORTED" | "WEAK_SIGNAL" | "UNKNOWN";
   message: string;
   userGuidance: string;
 }
@@ -43,7 +43,7 @@ export class BrowserLocationProvider implements LocationProvider {
         return {
           code: "TIMEOUT",
           message: "Location request timed out.",
-          userGuidance: "GPS acquisition took too long. Retrying with high accuracy...",
+          userGuidance: "Searching for satellites is taking a while. Step into open sky; tracking continues automatically.",
         };
       default:
         return {

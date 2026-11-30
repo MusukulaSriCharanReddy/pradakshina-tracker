@@ -17,8 +17,8 @@ if not exist node_modules (
 )
 
 echo Starting local development server...
-echo Local:   http://localhost:3000
-echo Network: http://0.0.0.0:3000
+echo Local:   http://localhost:3108
+echo Network: http://0.0.0.0:3108
 echo.
 echo Press Ctrl+C in this window to stop the server.
 echo.

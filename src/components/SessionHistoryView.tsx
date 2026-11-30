@@ -2,10 +2,11 @@
 
 import React, { useState } from "react";
 import {
-  CompletedSessionRecord,
+  type CompletedSessionRecord,
   getCompletedSessions,
   clearCompletedHistory,
 } from "@/lib/session-storage";
+import { formatDistance, formatDuration } from "@/components/SessionSummaryModal";
 
 interface SessionHistoryViewProps {
   onClose: () => void;
@@ -13,120 +14,101 @@ interface SessionHistoryViewProps {
 
 export const SessionHistoryView: React.FC<SessionHistoryViewProps> = ({ onClose }) => {
   const [history, setHistory] = useState<CompletedSessionRecord[]>(() => getCompletedSessions());
+  const [confirmClear, setConfirmClear] = useState(false);
 
-  const handleClear = () => {
-    if (confirm("Are you sure you want to clear your pradakshina history?")) {
-      clearCompletedHistory();
-      setHistory([]);
-    }
-  };
-
-  const totalRounds = history.reduce((sum, h) => sum + h.completedRounds, 0);
-
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    if (mins === 0) return `${secs}s`;
-    return `${mins}m ${secs}s`;
-  };
+  const real = history.filter((h) => h.mode === "gps");
+  const totalRounds = real.reduce((sum, h) => sum + h.completedRounds, 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-white rounded-3xl p-5 sm:p-6 shadow-xl border border-[#E8DCC8] flex flex-col max-h-[85vh]">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[#E8DCC8]">
-          <div className="flex items-center gap-2">
-            <span className="text-xl text-[#C47737]">ॐ</span>
-            <div>
-              <h2 className="text-base font-serif font-bold text-[#3D352D]">
-                Pradakshina History
-              </h2>
-              <p className="text-[11px] text-[#7C7267]">
-                Total: <strong className="text-[#C47737]">{totalRounds} rounds</strong> across {history.length} sessions
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-charcoal/40 backdrop-blur-sm">
+      <div className="w-full max-w-md bg-ivory rounded-t-3xl sm:rounded-3xl shadow-xl border border-sandstone flex flex-col max-h-[85dvh]">
+        <div className="flex items-start justify-between px-5 pt-5 pb-3">
+          <div>
+            <h2 className="text-lg font-serif font-bold text-charcoal">History</h2>
+            <p className="text-[12px] text-muted-brown">
+              <span className="font-semibold text-saffron">{totalRounds} rounds</span> across {real.length} temple
+              visits
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-[#FAF6F0] text-[#7C7267] hover:text-[#3D352D] flex items-center justify-center text-sm font-bold cursor-pointer"
+            aria-label="Close history"
+            className="w-8 h-8 rounded-full bg-sandstone-light text-muted-brown hover:text-charcoal cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        {/* Scrollable List */}
-        <div className="flex-1 overflow-y-auto py-3 flex flex-col gap-2.5 pr-1">
+        <div className="flex-1 overflow-y-auto px-5 pb-3 flex flex-col gap-2">
           {history.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[#7C7267] flex flex-col items-center">
-              <span className="text-3xl mb-2 opacity-50">🪷</span>
-              <p className="font-medium text-[#3D352D]">No Pradakshinas Recorded Yet</p>
-              <p className="text-[11px] text-[#7C7267] mt-1">
-                Completed rounds will be recorded here automatically.
-              </p>
+            <div className="py-14 text-center">
+              <p className="font-deva text-3xl text-saffron/70">ॐ</p>
+              <p className="text-sm font-semibold text-charcoal mt-2">No pradakshinas yet</p>
+              <p className="text-[12px] text-muted-brown mt-1">Your rounds will be kept here, on this phone only.</p>
             </div>
           ) : (
-            history.map((record) => (
+            history.map((r) => (
               <div
-                key={record.id}
-                className="p-3.5 rounded-2xl bg-[#FAF6F0] border border-[#E8DCC8] flex items-center justify-between"
+                key={r.id}
+                className="rounded-2xl bg-white border border-sandstone px-4 py-3 flex items-center justify-between"
               >
                 <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base font-bold text-[#3D352D] font-mono">
-                      {record.completedRounds}
-                    </span>
-                    <span className="text-xs text-[#7C7267] font-mono">
-                      / {record.targetRounds} rounds
-                    </span>
-                    {record.completedRounds >= record.targetRounds && (
-                      <span className="text-[10px] text-[#2F855A] font-semibold bg-[#2F855A]/10 px-1.5 py-0.2 rounded-full">
-                        Done ✓
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-[#7C7267] mt-0.5">
-                    {record.date} • {record.mode === "gps" ? "🛰️ GPS" : "🎮 Sim"}
+                  <p className="text-sm font-semibold text-charcoal tabular-nums">
+                    {r.completedRounds}
+                    <span className="text-muted-brown font-normal"> / {r.targetRounds} rounds</span>
+                    {r.completedRounds >= r.targetRounds && <span className="ml-1.5 text-saffron">✓</span>}
+                  </p>
+                  <p className="text-[11px] text-muted-brown mt-0.5">
+                    {r.date}
+                    {r.mode === "simulated" && " · practice"}
                   </p>
                 </div>
-
-                <div className="text-right">
-                  <span className="text-xs font-semibold text-[#3D352D]">
-                    {formatDuration(record.durationSeconds)}
-                  </span>
-                  <p className="text-[10px] text-[#7C7267]">
-                    ~{Math.round(record.approximateDistanceMeters)}m
-                  </p>
+                <div className="text-right text-[11px] text-muted-brown tabular-nums">
+                  <p className="text-[12px] font-semibold text-charcoal">{formatDuration(r.durationSeconds)}</p>
+                  <p>≈ {formatDistance(r.approximateDistanceMeters)}</p>
                 </div>
               </div>
             ))
           )}
         </div>
 
-        {/* Footer */}
-        <div className="pt-3 border-t border-[#E8DCC8] flex items-center justify-between">
-          {history.length > 0 ? (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="text-xs text-rose-700 hover:underline cursor-pointer"
-            >
-              Clear History
-            </button>
-          ) : (
-            <span />
-          )}
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="py-2 px-4 rounded-xl bg-[#C47737] text-white text-xs font-semibold hover:opacity-95 cursor-pointer shadow-xs"
-          >
-            Back to Counter
-          </button>
-        </div>
+        {history.length > 0 && (
+          <div className="px-5 py-4 border-t border-sandstone flex items-center justify-end gap-3">
+            {confirmClear ? (
+              <>
+                <span className="text-xs text-charcoal-light mr-auto">Delete all history?</span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  className="text-xs text-muted-brown underline cursor-pointer"
+                >
+                  Keep
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearCompletedHistory();
+                    setHistory([]);
+                    setConfirmClear(false);
+                  }}
+                  className="h-9 px-4 rounded-xl bg-kumkum text-white text-xs font-semibold cursor-pointer"
+                >
+                  Delete
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                className="text-xs text-kumkum hover:underline cursor-pointer"
+              >
+                Clear history
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
 };
-

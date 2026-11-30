@@ -37,6 +37,38 @@ export function calculateHaversineDistanceMeters(p1: LatLon, p2: LatLon): number
   return EARTH_RADIUS_METERS * c;
 }
 
+export interface WeightedFix extends LatLon {
+  accuracy: number;
+  timestamp: number;
+}
+
+/**
+ * Combines several GPS fixes into one steadier point (inverse-variance weighting:
+ * a ±4m reading counts far more than a ±14m one). Used to lock Point A.
+ * Returns null for an empty list.
+ */
+export function averageLocation<T extends WeightedFix>(fixes: T[]): WeightedFix | null {
+  if (fixes.length === 0) return null;
+  let weightSum = 0;
+  let lat = 0;
+  let lon = 0;
+  let latest = 0;
+  for (const f of fixes) {
+    const acc = Math.max(1, f.accuracy);
+    const w = 1 / (acc * acc);
+    weightSum += w;
+    lat += f.latitude * w;
+    lon += f.longitude * w;
+    latest = Math.max(latest, f.timestamp);
+  }
+  return {
+    latitude: lat / weightSum,
+    longitude: lon / weightSum,
+    accuracy: Math.sqrt(1 / weightSum),
+    timestamp: latest,
+  };
+}
+
 /**
  * Calculates a new destination coordinate given a start point, distance in meters, and bearing in degrees.
  * Useful for simulated routes, arbitrary paths, and test data generation.

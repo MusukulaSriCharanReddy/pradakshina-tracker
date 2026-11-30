@@ -114,7 +114,7 @@ class BellChime {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     try {
       window.speechSynthesis.cancel();
-      const text = count >= target ? `Pradakshina completed. All ${count} rounds finished.` : `Round ${count}`;
+      const text = count >= target ? `Pradakshina complete. ${count} rounds. Om Tat Sat.` : `Round ${count}`;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 0.9; // Calm, respectful pace
       utterance.pitch = 1.0;

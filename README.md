@@ -7,7 +7,7 @@
 > A quiet, privacy-first mobile web companion that automatically counts temple circumambulations using browser satellite GPS.
 
 <p align="center">
-  <a href="https://pradakshina-tracker.vercel.app">
+  <a href="https://pradakshina-tracker-steel.vercel.app">
     <img src="https://img.shields.io/badge/LIVE_DEMO-C47737?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
   </a>
   &nbsp;
@@ -46,13 +46,16 @@ Walk any path, direction, or speed. No route calibration or geometric shape vali
 
 ## Features
 
-- **Autonomous GPS Counter:** Automatically counts rounds upon departure and return to Point A without manual tapping.
-- **GPS Jitter & Hysteresis Protection:** Distinct departure (>20m) and return (<8m) thresholds with accuracy filtering (≤15m error) prevent false increments.
-- **3-2-1 Audio-Haptic Countdown:** Grants 3 seconds of stillness before the walk starts to lock accurate satellite coordinates.
-- **Synthesized Temple Bell & Haptics:** Offline Web Audio harmonic chime and gentle vibration feedback on round completions.
-- **Interactive Dev Simulator:** Test counting logic, sound chimes, and target goals directly from your desk without walking outside.
-- **100% Client-Side & Private:** Active sessions and history persist locally in browser `localStorage`. No location data is ever transmitted to a backend.
-- **PWA & Screen Wake Lock:** Installable to mobile home screens with wake lock enabled to keep the display active while walking.
+- **A new shloka on every visit:** 28 traditional verses (Ganesha, Shiva, Devi, Vishnu, Krishna, Rama, Hanuman, the Gita, the Upanishads) in Devanagari, with transliteration and meaning. A fresh one appears on each refresh and, optionally, after every round. It never repeats the last one.
+- **Japa-mala progress:** each round lights a bead on a 108-bead mala, with the meru bead marking Point A.
+- **Automatic GPS counting:** leave Point A, come back, and the round is counted. No tapping.
+- **Steady Point A:** the 3-2-1 countdown gathers several GPS readings and averages them. If the sky is not clear enough, the app waits for a better fix instead of guessing.
+- **Spike protection:** leaving and returning each need 2 readings in a row. Separate leave (20m) and return (8m) distances, and readings worse than ±15m are ignored. The return distance can never be set to overlap the leave distance.
+- **Survives a refresh:** a closed tab or a reload resumes the same session, count and Point A, and GPS restarts by itself.
+- **Temple bell, vibration and spoken count:** offline, with a dark pocket mode for walking with the phone away.
+- **Practice mode:** try a full pradakshina at home, without GPS.
+- **Private:** sessions, history and settings stay in the browser on this phone. No accounts, no servers, no ads.
+- **Installable:** add to the home screen. The screen stays awake while you walk.
 
 ---
 
@@ -83,7 +86,7 @@ Walk any path, direction, or speed. No route calibration or geometric shape vali
 ## Getting Started
 
 ### Prerequisites
-- Node.js 20.x or 24.x
+- Node.js 22.18 or newer (tests run TypeScript directly)
 - npm 10.x or higher
 
 ### Quick Start
@@ -100,13 +103,16 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) on your desktop or mobile browser.
+Open [http://localhost:3108](http://localhost:3108) on your desktop or mobile browser.
 
 ### Verification & Testing
 
 ```bash
-# Run unit test suite (18 automated tests covering engine and edge cases)
+# Run unit tests (37 tests: counting engine, restore, spike protection, shlokas)
 npm test
+
+# Type check
+npm run typecheck
 
 # Run code linter
 npm run lint

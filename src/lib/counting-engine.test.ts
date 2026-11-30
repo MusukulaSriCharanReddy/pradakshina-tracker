@@ -1,8 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { PradakshinaCountingEngine } from "./counting-engine.ts";
-import { calculateHaversineDistanceMeters, calculateDestinationPoint } from "./geo-utils.ts";
+import { PradakshinaCountingEngine, normalizeEngineConfig, MIN_RADIUS_GAP_METERS } from "./counting-engine.ts";
+import { calculateHaversineDistanceMeters, calculateDestinationPoint, averageLocation } from "./geo-utils.ts";
 import type { LocationPoint } from "../types/session.ts";
+
+// The original specification matrix decides on one reading at a time.
+const SINGLE = { confirmationReadings: 1 };
 
 const START_POINT: LocationPoint = {
   latitude: 12.9716,
@@ -35,7 +38,7 @@ describe("Geospatial Utilities (geo-utils)", () => {
 
 describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   it("Test 1: Start only — Register Point A with no movement", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     const res = engine.start(START_POINT, 11);
 
     assert.strictEqual(res.state, "waiting-for-departure");
@@ -45,7 +48,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 2: Departure only — Move outside departure radius (>20m)", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 11);
 
     // Point 25m East (outside 20m threshold)
@@ -62,7 +65,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 3: One return — Depart then return inside return radius (<8m)", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 11);
 
     // 1. Depart
@@ -87,7 +90,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 4: Stay at start — Sending repeated readings near Point A does NOT increment count", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 11);
 
     // Depart and return once (count becomes 1)
@@ -111,7 +114,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 5: Second round — Require departure before counting a second return", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 11);
 
     // Round 1
@@ -127,7 +130,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 6: Arbitrary route — Any path away from A and back increments exactly once", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 21);
 
     // Simulate winding path: A -> 10m -> 22m -> 35m -> 20m -> 5m (A)
@@ -144,7 +147,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 7: Reverse direction — Walking opposite direction increments correctly", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 11);
 
     // Depart West (270 deg) instead of East (90 deg)
@@ -164,7 +167,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 8: Short route — Small loop outside 20m and back increments once", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 11);
 
     // Just crosses 20m (21m) and immediately returns to 6m
@@ -175,7 +178,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 9: GPS jitter & Hysteresis — Boundary fluctuations (12m..16m) do not cause false counts", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 11);
 
     // User is in buffer zone (between return threshold 8m and departure threshold 20m)
@@ -192,7 +195,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 10: Poor accuracy — Readings worse than max threshold are rejected", () => {
-    const engine = new PradakshinaCountingEngine({ maxAccuracyThresholdMeters: 20 });
+    const engine = new PradakshinaCountingEngine({ ...SINGLE, maxAccuracyThresholdMeters: 20 });
     engine.start(START_POINT, 11);
 
     // Poor accuracy reading (accuracy = 35m)
@@ -209,7 +212,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 11: Stale reading — Readings older than timeout are rejected", () => {
-    const engine = new PradakshinaCountingEngine({ maxStaleReadingAgeMs: 30000 });
+    const engine = new PradakshinaCountingEngine({ ...SINGLE, maxStaleReadingAgeMs: 30000 });
     engine.start(START_POINT, 11);
 
     const now = Date.now();
@@ -226,7 +229,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 12: Pause — Points fed while paused are ignored for round counting", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 11);
     engine.pause();
 
@@ -242,7 +245,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 13: Resume — Resumed session can depart and return to count", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 11);
     engine.pause();
     engine.resume();
@@ -256,7 +259,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 14: Target reached — State changes to completed upon final return", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 3); // Target = 3 rounds
 
     for (let round = 1; round <= 3; round++) {
@@ -275,7 +278,7 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
   });
 
   it("Test 15: Post-completion immunity — Readings after completion do not exceed target", () => {
-    const engine = new PradakshinaCountingEngine();
+    const engine = new PradakshinaCountingEngine(SINGLE);
     engine.start(START_POINT, 1);
 
     // Complete target
@@ -288,5 +291,143 @@ describe("Counting Engine (TEST_PLAN.md Specification Matrix)", () => {
     const extraRes = engine.processLocation({ ...calculateDestinationPoint(START_POINT, 30, 0), accuracy: 4, timestamp: Date.now() });
     assert.strictEqual(extraRes.event, "READING_IGNORED_COMPLETED");
     assert.strictEqual(engine.getCount(), 1);
+  });
+});
+
+const at = (meters: number, bearing = 0, accuracy = 4): LocationPoint => ({
+  ...calculateDestinationPoint(START_POINT, meters, bearing),
+  accuracy,
+  timestamp: Date.now(),
+});
+
+describe("Confirmation readings (GPS spike protection)", () => {
+  it("defaults to 2 readings in a row", () => {
+    assert.strictEqual(new PradakshinaCountingEngine().getConfig().confirmationReadings, 2);
+  });
+
+  it("a single far-away spike does not start a round", () => {
+    const engine = new PradakshinaCountingEngine();
+    engine.start(START_POINT, 11);
+    assert.strictEqual(engine.processLocation(at(30)).event, "DEPARTURE_PENDING");
+    assert.strictEqual(engine.processLocation(at(3)).event, "STAY_AT_START");
+    assert.strictEqual(engine.getState(), "waiting-for-departure");
+  });
+
+  it("a single spike back to Point A does not add a round", () => {
+    const engine = new PradakshinaCountingEngine();
+    engine.start(START_POINT, 11);
+    engine.processLocation(at(25));
+    engine.processLocation(at(26));
+    assert.strictEqual(engine.getState(), "waiting-for-return");
+    assert.strictEqual(engine.processLocation(at(3)).event, "RETURN_PENDING");
+    assert.strictEqual(engine.processLocation(at(30)).event, "WALKING");
+    assert.strictEqual(engine.getCount(), 0);
+  });
+
+  it("two steady readings confirm departure and return", () => {
+    const engine = new PradakshinaCountingEngine();
+    engine.start(START_POINT, 11);
+    engine.processLocation(at(25));
+    assert.strictEqual(engine.processLocation(at(27)).event, "DEPARTURE_DETECTED");
+    engine.processLocation(at(4));
+    const res = engine.processLocation(at(3));
+    assert.strictEqual(res.event, "RETURN_DETECTED");
+    assert.strictEqual(res.count, 1);
+  });
+
+  it("walking far from Point A reports WALKING, not a fresh departure", () => {
+    const engine = new PradakshinaCountingEngine(SINGLE);
+    engine.start(START_POINT, 11);
+    engine.processLocation(at(25));
+    assert.strictEqual(engine.processLocation(at(40, 90)).event, "WALKING");
+  });
+});
+
+describe("Config safety", () => {
+  it("never lets the return radius reach the departure radius", () => {
+    const cfg = normalizeEngineConfig({ departureRadiusMeters: 10, returnRadiusMeters: 15 });
+    assert.ok(cfg.returnRadiusMeters <= cfg.departureRadiusMeters - MIN_RADIUS_GAP_METERS);
+  });
+
+  it("overlapping radii from settings cannot create phantom rounds", () => {
+    const engine = new PradakshinaCountingEngine({ ...SINGLE, departureRadiusMeters: 10, returnRadiusMeters: 15 });
+    engine.start(START_POINT, 11);
+    // Hovering 10-13m from Point A must never count.
+    for (const d of [11, 12, 13, 11, 12, 13]) engine.processLocation(at(d));
+    assert.strictEqual(engine.getCount(), 0);
+  });
+
+  it("setConfig keeps the same safety rule", () => {
+    const engine = new PradakshinaCountingEngine();
+    engine.setConfig({ departureRadiusMeters: 12, returnRadiusMeters: 12 });
+    const cfg = engine.getConfig();
+    assert.ok(cfg.returnRadiusMeters < cfg.departureRadiusMeters);
+  });
+});
+
+describe("Session restore (page refresh)", () => {
+  it("keeps the saved count and continues from it", () => {
+    const engine = new PradakshinaCountingEngine(SINGLE);
+    engine.restore({ startPoint: START_POINT, target: 108, count: 40, state: "waiting-for-return" });
+    assert.strictEqual(engine.getCount(), 40);
+    const res = engine.processLocation(at(3));
+    assert.strictEqual(res.event, "RETURN_DETECTED");
+    assert.strictEqual(res.count, 41);
+  });
+
+  it("restores a paused session as paused and resumes into the right state", () => {
+    const engine = new PradakshinaCountingEngine(SINGLE);
+    engine.restore({
+      startPoint: START_POINT,
+      target: 21,
+      count: 5,
+      state: "paused",
+      previousState: "waiting-for-return",
+    });
+    assert.strictEqual(engine.getState(), "paused");
+    engine.resume();
+    assert.strictEqual(engine.getState(), "waiting-for-return");
+  });
+
+  it("a saved count at the target restores as completed", () => {
+    const engine = new PradakshinaCountingEngine();
+    engine.restore({ startPoint: START_POINT, target: 3, count: 3, state: "waiting-for-departure" });
+    assert.strictEqual(engine.getState(), "completed");
+  });
+});
+
+describe("Walked distance", () => {
+  it("adds real movement and ignores small jitter", () => {
+    const engine = new PradakshinaCountingEngine(SINGLE);
+    engine.start(START_POINT, 11);
+    engine.processLocation(at(1)); // jitter, ignored
+    engine.processLocation(at(2)); // jitter, ignored
+    engine.processLocation(at(25)); // ~25m walked
+    const d = engine.getDistanceMeters();
+    assert.ok(d > 20 && d < 30, `expected ~25m, got ${d}`);
+  });
+
+  it("ignores huge GPS jumps", () => {
+    const engine = new PradakshinaCountingEngine(SINGLE);
+    engine.start(START_POINT, 11);
+    engine.processLocation(at(500));
+    assert.strictEqual(engine.getDistanceMeters(), 0);
+  });
+});
+
+describe("Point A averaging", () => {
+  it("weights accurate fixes more than poor ones", () => {
+    const good = { ...calculateDestinationPoint(START_POINT, 0, 0), accuracy: 3, timestamp: 1 };
+    const poor = { ...calculateDestinationPoint(START_POINT, 20, 90), accuracy: 15, timestamp: 2 };
+    const avg = averageLocation([good, poor]);
+    assert.ok(avg);
+    const offset = calculateHaversineDistanceMeters(START_POINT, avg);
+    assert.ok(offset < 2, `average drifted ${offset}m toward the poor fix`);
+    assert.ok(avg.accuracy < 3);
+    assert.strictEqual(avg.timestamp, 2);
+  });
+
+  it("returns null for no fixes", () => {
+    assert.strictEqual(averageLocation([]), null);
   });
 });

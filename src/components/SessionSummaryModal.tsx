@@ -1,181 +1,144 @@
 "use client";
 
 import React, { useState } from "react";
-import { CompletedSessionRecord } from "@/lib/session-storage";
+import type { CompletedSessionRecord } from "@/lib/session-storage";
+
+export const APP_URL = "https://pradakshina-tracker-steel.vercel.app";
 
 interface SessionSummaryModalProps {
   summary: CompletedSessionRecord;
-  onNewSession: () => void;
+  onBeginAgain: () => void;
   onViewHistory: () => void;
   onClose: () => void;
 }
 
+export function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m === 0) return `${s}s`;
+  return `${m}m ${s}s`;
+}
+
+export function formatDistance(meters: number): string {
+  if (meters >= 1000) return `${(meters / 1000).toFixed(2)} km`;
+  return `${Math.round(meters)} m`;
+}
+
 export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   summary,
-  onNewSession,
+  onBeginAgain,
   onViewHistory,
   onClose,
 }) => {
   const [copied, setCopied] = useState(false);
+  const fulfilled = summary.completedRounds >= summary.targetRounds;
 
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    if (mins === 0) return `${secs}s`;
-    return `${mins}m ${secs}s`;
-  };
+  const shareText =
+    `🙏 Pradakshina ${fulfilled ? "sankalpa fulfilled" : "offered"}\n` +
+    `${summary.completedRounds} of ${summary.targetRounds} rounds · ${formatDuration(summary.durationSeconds)} · ${summary.date}\n\n` +
+    `तानि तानि विनश्यन्ति प्रदक्षिण पदे पदे ॥\n\n` +
+    APP_URL;
 
-  const formatDistance = (meters: number) => {
-    if (meters >= 1000) {
-      return `${(meters / 1000).toFixed(2)} km`;
-    }
-    return `${Math.round(meters)} m`;
-  };
-
-  const isTargetAchieved = summary.completedRounds >= summary.targetRounds;
-
-  const shareText = `🙏 Pradakshina Sankalpa Fulfilled!\n` +
-    `• Completed: ${summary.completedRounds} / ${summary.targetRounds} rounds\n` +
-    `• Duration: ${formatDuration(summary.durationSeconds)}\n` +
-    `• Date: ${summary.date}\n\n` +
-    `"तानि सर्वाणि नश्यन्ति प्रदक्षिण पदे पदे ॥"\n` +
-    `Tracked with Pradakshina Tracker: https://pradakshina-tracker.vercel.app`;
-
-  const handleShareWhatsApp = () => {
-    const encoded = encodeURIComponent(shareText);
-    window.open(`https://api.whatsapp.com/send?text=${encoded}`, "_blank");
-  };
-
-  const handleNativeShare = async () => {
+  const share = async () => {
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({
-          title: "Pradakshina Completed 🙏",
-          text: shareText,
-          url: "https://pradakshina-tracker.vercel.app",
-        });
+        await navigator.share({ title: "Pradakshina", text: shareText });
         return;
       } catch {
-        // Fallback to WhatsApp
+        // Cancelled or unsupported; fall through to WhatsApp.
       }
     }
-    handleShareWhatsApp();
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`, "_blank", "noopener");
   };
 
-  const handleCopyText = async () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      try {
-        await navigator.clipboard.writeText(shareText);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
-      } catch {}
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Clipboard blocked; ignore.
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="w-full max-w-sm bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border border-[#E8DCC8] flex flex-col items-center text-center relative max-h-[90vh] overflow-y-auto">
-        {/* Close 'x' button */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5 bg-charcoal/50 backdrop-blur-sm">
+      <div className="w-full max-w-sm bg-ivory rounded-3xl p-6 shadow-2xl border border-sandstone flex flex-col items-center text-center relative">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 w-7 h-7 rounded-full bg-[#FAF6F0] text-[#7C7267] hover:text-[#3D352D] flex items-center justify-center text-sm font-bold cursor-pointer"
+          aria-label="Close"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-sandstone-light text-muted-brown hover:text-charcoal cursor-pointer"
         >
           ✕
         </button>
 
-        {/* Sacred Lotus Motif */}
-        <div className="w-12 h-12 rounded-full bg-[#FAF2E9] border border-[#E8DCC8] flex items-center justify-center text-[#C47737] mb-2 shadow-xs">
-          <span className="text-xl">ॐ</span>
+        <p className="font-deva text-sm text-saffron tracking-wide">॥ सङ्कल्प सिद्धिः ॥</p>
+        <h2 className="text-lg font-serif font-bold text-charcoal mt-1">
+          {fulfilled ? "Sankalpa fulfilled" : "Pradakshina offered"}
+        </h2>
+        <p className="text-[11px] text-muted-brown">{summary.date}</p>
+
+        <div className="my-5 flex items-baseline gap-1.5">
+          <span className="text-5xl font-serif font-bold text-charcoal tabular-nums">{summary.completedRounds}</span>
+          <span className="text-lg text-muted-brown tabular-nums">/ {summary.targetRounds}</span>
         </div>
 
-        {/* Sankalpa Header */}
-        <h2 className="text-base font-serif font-bold text-[#3D352D]">
-          {isTargetAchieved ? "Pradakshina Sankalpa Fulfilled 🙏" : "Pradakshina Completed"}
-        </h2>
-        <p className="text-[11px] text-[#7C7267] mt-0.5">
-          {summary.date}
+        <div className="grid grid-cols-2 w-full rounded-2xl bg-white border border-sandstone divide-x divide-sandstone">
+          <div className="py-3">
+            <p className="text-[10px] uppercase tracking-wider text-muted-brown">Time</p>
+            <p className="text-sm font-semibold text-charcoal tabular-nums">{formatDuration(summary.durationSeconds)}</p>
+          </div>
+          <div className="py-3">
+            <p className="text-[10px] uppercase tracking-wider text-muted-brown">Walked</p>
+            <p className="text-sm font-semibold text-charcoal tabular-nums">
+              ≈ {formatDistance(summary.approximateDistanceMeters)}
+            </p>
+          </div>
+        </div>
+
+        <p className="font-deva text-[15px] text-charcoal mt-5 leading-relaxed">
+          कायेन वाचा मनसेन्द्रियैर्वा …
+          <br />
+          नारायणायेति समर्पयामि ॥
+        </p>
+        <p className="text-[11px] italic text-muted-brown mt-1">
+          All that I have done, I offer to the Supreme.
         </p>
 
-        {/* Sacred Blessing Certificate Card */}
-        <div className="my-4 p-4 rounded-2xl bg-gradient-to-br from-[#FAF6F0] via-[#FFF9F2] to-[#FAF2E9] border-2 border-[#C47737]/35 w-full flex flex-col items-center shadow-inner relative">
-          <div className="text-[10px] uppercase font-bold text-[#C47737] tracking-widest mb-1">
-            ॥ सङ्कल्प सिद्धिः ॥
-          </div>
-
-          <div className="flex items-baseline gap-1 my-1">
-            <span className="text-4xl font-extrabold text-[#3D352D] font-mono">
-              {summary.completedRounds}
-            </span>
-            <span className="text-base text-[#7C7267] font-mono">
-              / {summary.targetRounds}
-            </span>
-          </div>
-
-          <p className="text-xs font-serif text-[#C47737] font-semibold">
-            Circumambulations Completed
-          </p>
-
-          {/* Details Row */}
-          <div className="grid grid-cols-2 gap-2 w-full mt-3 pt-3 border-t border-[#E8DCC8]">
-            <div className="flex flex-col">
-              <span className="text-[10px] text-[#7C7267] uppercase font-medium">Duration</span>
-              <span className="text-xs font-bold text-[#3D352D] font-mono">
-                {formatDuration(summary.durationSeconds)}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] text-[#7C7267] uppercase font-medium">Distance</span>
-              <span className="text-xs font-bold text-[#3D352D] font-mono">
-                {formatDistance(summary.approximateDistanceMeters)}
-              </span>
-            </div>
-          </div>
-
-          {/* Sacred Blessing Verse */}
-          <div className="mt-3 pt-2 text-[10px] italic font-serif text-[#7C7267] text-center border-t border-[#E8DCC8]/60">
-            &ldquo;Whatever karma was gathered, may it dissolve with every step.&rdquo;
-          </div>
-        </div>
-
-        {/* Share Buttons Row */}
-        <div className="grid grid-cols-2 gap-2 w-full mb-3">
+        <div className="grid grid-cols-2 gap-2 w-full mt-5">
           <button
             type="button"
-            onClick={handleNativeShare}
-            className="py-2.5 px-3 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/40 text-[#128C7E] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+            onClick={share}
+            className="h-11 rounded-2xl bg-white border border-sandstone text-xs font-semibold text-charcoal hover:bg-sandstone-light cursor-pointer"
           >
-            <span>💬</span>
-            <span>Share WhatsApp</span>
+            Share
           </button>
-
           <button
             type="button"
-            onClick={handleCopyText}
-            className="py-2.5 px-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F2EAE0] border border-[#E8DCC8] text-[#3D352D] font-semibold text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
+            onClick={copy}
+            className="h-11 rounded-2xl bg-white border border-sandstone text-xs font-semibold text-charcoal hover:bg-sandstone-light cursor-pointer"
           >
-            <span>{copied ? "✓ Copied!" : "📋 Copy Blessing"}</span>
+            {copied ? "Copied ✓" : "Copy"}
           </button>
         </div>
 
-        {/* Action Buttons */}
-        <div className="w-full flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={onNewSession}
-            className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#C47737] to-[#D97A32] text-white font-bold text-xs shadow-md shadow-[#C47737]/25 hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
-          >
-            Begin New Pradakshina
-          </button>
-
-          <button
-            type="button"
-            onClick={onViewHistory}
-            className="w-full py-2 px-4 rounded-xl bg-[#FAF6F0] hover:bg-[#F2EAE0] text-[#7C7267] font-semibold text-[11px] border border-[#E8DCC8] transition-all cursor-pointer"
-          >
-            View History Logs
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onBeginAgain}
+          className="w-full h-12 mt-2 rounded-2xl bg-saffron hover:bg-saffron-hover text-white text-sm font-semibold cursor-pointer"
+        >
+          Begin again ({summary.targetRounds} rounds)
+        </button>
+        <button
+          type="button"
+          onClick={onViewHistory}
+          className="mt-3 text-xs text-muted-brown hover:text-charcoal underline cursor-pointer"
+        >
+          View history
+        </button>
       </div>
     </div>
   );

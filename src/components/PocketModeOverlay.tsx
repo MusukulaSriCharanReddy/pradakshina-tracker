@@ -89,8 +89,8 @@ export const PocketModeOverlay: React.FC<PocketModeOverlayProps> = ({
 
       {/* Center Giant Ambient Counter */}
       <div className="flex flex-col items-center justify-center my-auto text-center">
-        <span className="text-xs uppercase tracking-widest text-[#C47737] font-semibold mb-2">
-          Current Circumambulation
+        <span className="font-deva text-sm text-[#C47737] mb-2">
+          ॥ प्रदक्षिण पदे पदे ॥
         </span>
 
         <div className="text-8xl sm:text-9xl font-serif font-extrabold text-[#FEF3C7] tracking-tight drop-shadow-sm">
@@ -103,8 +103,8 @@ export const PocketModeOverlay: React.FC<PocketModeOverlayProps> = ({
 
         {/* State Status Text */}
         <div className="mt-5 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-[#E8DCC8]">
-          {state === "waiting-for-departure" && "Walking away from Point A..."}
-          {state === "waiting-for-return" && "Circling back to Point A..."}
+          {state === "waiting-for-departure" && (count === 0 ? "Begin walking" : `Round ${count} done · keep walking`)}
+          {state === "waiting-for-return" && `Walking round ${count + 1} · return to Point A`}
           {state === "paused" && "Paused"}
           {state === "completed" && "Pradakshina Completed! 🙏"}
         </div>
@@ -142,3 +142,4 @@ export const PocketModeOverlay: React.FC<PocketModeOverlayProps> = ({
     </div>
   );
 };
+

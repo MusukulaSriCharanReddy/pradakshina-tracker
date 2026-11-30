@@ -1,107 +1,68 @@
 "use client";
 
 import React from "react";
-import { TrackingState } from "@/types/session";
+import type { TrackingState } from "@/types/session";
 
 interface SessionControlsProps {
   state: TrackingState;
-  onStart: () => void;
+  onBegin: () => void;
   onPause: () => void;
   onResume: () => void;
   onEnd: () => void;
-  onEnterPocketMode?: () => void;
+  onNewSankalpa: () => void;
+  onEnterPocketMode: () => void;
 }
+
+const primary =
+  "w-full h-14 rounded-2xl bg-saffron hover:bg-saffron-hover active:scale-[0.99] text-white font-semibold text-base shadow-sm shadow-saffron/25 transition-all cursor-pointer";
+const secondary =
+  "h-12 rounded-2xl bg-white hover:bg-sandstone-light active:scale-[0.98] text-charcoal font-semibold text-sm border border-sandstone transition-all cursor-pointer";
 
 export const SessionControls: React.FC<SessionControlsProps> = ({
   state,
-  onStart,
+  onBegin,
   onPause,
   onResume,
   onEnd,
+  onNewSankalpa,
   onEnterPocketMode,
 }) => {
   if (state === "idle") {
     return (
-      <div className="w-full">
-        <button
-          type="button"
-          onClick={onStart}
-          className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#C47737] via-[#CE7F3F] to-[#D97A32] hover:opacity-95 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-[#C47737]/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer"
-        >
-          <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-          <span>Start Pradakshina</span>
-        </button>
-      </div>
+      <button type="button" onClick={onBegin} className={primary}>
+        Begin Pradakshina
+      </button>
     );
   }
 
   if (state === "completed") {
     return (
-      <div className="w-full">
-        <button
-          type="button"
-          onClick={onEnd}
-          className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#C47737] to-[#D97A32] hover:opacity-95 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-[#C47737]/20 transition-all cursor-pointer flex items-center justify-center gap-2"
-        >
-          <span>Begin New Pradakshina</span>
-          <span>→</span>
-        </button>
-      </div>
+      <button type="button" onClick={onNewSankalpa} className={primary}>
+        New sankalpa
+      </button>
     );
   }
 
-  // Active (waiting-for-departure / waiting-for-return) or Paused
+  const paused = state === "paused";
   return (
     <div className="w-full flex flex-col gap-2.5">
-      {onEnterPocketMode && state !== "paused" && (
+      <div className="grid grid-cols-2 gap-2.5">
+        <button type="button" onClick={paused ? onResume : onPause} className={secondary}>
+          {paused ? "Resume" : "Pause"}
+        </button>
+        <button type="button" onClick={onEnd} className={`${secondary} text-kumkum`}>
+          End
+        </button>
+      </div>
+      {!paused && (
         <button
           type="button"
           onClick={onEnterPocketMode}
-          className="w-full py-3 px-4 rounded-2xl bg-[#3D352D] hover:bg-[#2A241E] active:scale-[0.98] text-[#F7F1E6] font-semibold text-xs border border-[#3D352D] shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+          className="h-11 rounded-2xl bg-charcoal hover:bg-[#2A241E] text-ivory text-xs font-semibold tracking-wide cursor-pointer"
         >
-          <span className="text-sm">📿</span>
-          <span>Pocket-Safe Mode (Screen Lock & Audio)</span>
+          Pocket mode · dark screen, bell on each round
         </button>
       )}
-
-      <div className="w-full grid grid-cols-2 gap-3">
-        {state === "paused" ? (
-          <button
-            type="button"
-            onClick={onResume}
-            className="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#C47737] to-[#D97A32] hover:opacity-95 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
-          >
-            <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-            <span>Resume</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onPause}
-            className="py-3.5 px-4 rounded-2xl bg-[#FAF6F0] hover:bg-[#F2EAE0] active:scale-[0.98] text-[#3D352D] font-semibold text-sm border border-[#E8DCC8] shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
-          >
-            <svg className="w-4 h-4 fill-current text-[#7C7267]" viewBox="0 0 24 24">
-              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-            </svg>
-            <span>Pause</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={onEnd}
-          className="py-3.5 px-4 rounded-2xl bg-[#FAF6F0] hover:bg-[#FBEBEA] active:scale-[0.98] text-[#9B2C2C] font-semibold text-sm border border-[#E8DCC8] hover:border-[#FEB2B2] shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
-        >
-          <svg className="w-4 h-4 fill-current text-[#9B2C2C]" viewBox="0 0 24 24">
-            <path d="M6 6h12v12H6z" />
-          </svg>
-          <span>End Session</span>
-        </button>
-      </div>
     </div>
   );
 };
