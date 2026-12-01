@@ -75,7 +75,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
           ✕
         </button>
 
-        <p className="font-deva text-sm text-saffron tracking-wide">॥ सङ्कल्प सिद्धिः ॥</p>
+        <p className="font-deva text-[15px] text-saffron">॥ सङ्कल्प सिद्धिः ॥</p>
         <h2 className="text-lg font-serif font-bold text-charcoal mt-1">
           {fulfilled ? "Sankalpa fulfilled" : "Pradakshina offered"}
         </h2>
@@ -88,11 +88,11 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
 
         <div className="grid grid-cols-2 w-full rounded-2xl bg-white border border-sandstone divide-x divide-sandstone">
           <div className="py-3">
-            <p className="text-[10px] uppercase tracking-wider text-muted-brown">Time</p>
+            <p className="text-[12px] text-muted-brown">Time</p>
             <p className="text-sm font-semibold text-charcoal tabular-nums">{formatDuration(summary.durationSeconds)}</p>
           </div>
           <div className="py-3">
-            <p className="text-[10px] uppercase tracking-wider text-muted-brown">Walked</p>
+            <p className="text-[12px] text-muted-brown">Walked</p>
             <p className="text-sm font-semibold text-charcoal tabular-nums">
               ≈ {formatDistance(summary.approximateDistanceMeters)}
             </p>

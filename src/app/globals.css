@@ -1,19 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ivory: #F7F1E6;
-  --color-sandstone: #E8DCC8;
-  --color-sandstone-light: #F2EAE0;
-  --color-saffron: #C47737;
-  --color-saffron-hover: #AD6226;
-  --color-saffron-light: #FAF2E9;
-  --color-kumkum: #9B2C2C;
-  --color-turmeric: #D9A441;
-  --color-charcoal: #3D352D;
-  --color-charcoal-light: #5A5147;
-  --color-muted-brown: #7C7267;
+  /* Temple wall: limewash, kaavi red-ochre stripes, turmeric, granite */
+  --color-ivory: #F7F7F3;
+  --color-sandstone: #E2DED6;
+  --color-sandstone-light: #EEEBE5;
+  --color-saffron: #A3311F;
+  --color-saffron-hover: #862515;
+  --color-saffron-light: #F5E9E5;
+  --color-kumkum: #8E1B1B;
+  --color-turmeric: #E0A21B;
+  --color-leaf: #2F5D3A;
+  --color-charcoal: #2A2724;
+  --color-charcoal-light: #4E4842;
+  --color-muted-brown: #857C72;
 
-  --font-deva: "Noto Serif Devanagari", "Tiro Devanagari Sanskrit", "Noto Sans Devanagari", "Nirmala UI", "Mangal", serif;
+  --font-sans: var(--font-mukta), "Nirmala UI", system-ui, sans-serif;
+  --font-serif: var(--font-tiro), "Noto Serif Devanagari", Georgia, serif;
+  --font-deva: var(--font-tiro), "Noto Serif Devanagari", "Nirmala UI", "Mangal", serif;
 }
 
 html {
@@ -21,9 +25,20 @@ html {
 }
 
 body {
-  background-color: #F7F1E6;
-  color: #3D352D;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  background-color: #F7F7F3;
+  color: #2A2724;
+  font-family: var(--font-sans);
+}
+
+/* The red and white stripes painted on South Indian temple walls */
+.kaavi-band {
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #A3311F 0 16px, #F7F7F3 16px 30px);
+}
+
+:focus-visible {
+  outline: 2px solid #A3311F;
+  outline-offset: 2px;
 }
 
 /* Gentle entrance for each new shloka */

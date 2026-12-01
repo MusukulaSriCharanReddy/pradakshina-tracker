@@ -28,7 +28,7 @@ export const GpsIndicator: React.FC<GpsIndicatorProps> = ({ mode, currentFix, ma
   } else if (currentFix) {
     const acc = Math.round(currentFix.accuracy);
     label = `±${acc}m`;
-    if (acc <= maxAccuracy * 0.6) dot = "bg-emerald-600";
+    if (acc <= maxAccuracy * 0.6) dot = "bg-leaf";
     else if (acc <= maxAccuracy) dot = "bg-turmeric";
     else dot = "bg-kumkum";
   }

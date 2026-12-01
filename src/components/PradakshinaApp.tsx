@@ -42,12 +42,13 @@ export function PradakshinaApp() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <main className="flex-1 w-full max-w-md mx-auto flex flex-col gap-5 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-8">
+      <div className="kaavi-band pt-[env(safe-area-inset-top)]" aria-hidden="true" />
+      <main className="flex-1 w-full max-w-md mx-auto flex flex-col gap-6 px-5 pt-5 pb-8">
         {/* Header */}
         <header className="flex items-center justify-between">
           <div>
-            <p className="font-deva text-[12px] text-saffron">॥ श्री गणेशाय नमः ॥</p>
-            <h1 className="text-2xl font-serif font-bold text-charcoal leading-tight">Pradakshina</h1>
+            <p className="font-deva text-[13px] text-saffron">॥ श्री गणेशाय नमः ॥</p>
+            <h1 className="text-[28px] font-serif text-charcoal leading-tight">Pradakshina</h1>
           </div>
           <div className="flex items-center gap-1">
             <IconButton label="History" onClick={() => setShowHistory(true)}>
@@ -120,7 +121,7 @@ export function PradakshinaApp() {
           />
         )}
 
-        <p className="text-center text-[11px] text-muted-brown leading-relaxed mt-auto pt-2">
+        <p className="text-center text-[12px] text-muted-brown leading-relaxed mt-auto pt-2">
           Walk any path, at any pace. Each return to where you began is one round.
           <br />
           Your location never leaves this phone.

@@ -46,7 +46,7 @@ export const TrackingStatus: React.FC<TrackingStatusProps> = ({
   return (
     <div className="w-full flex flex-col gap-2" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] text-charcoal-light leading-snug">{statusText(state, count, departureRadius)}</p>
+        <p className="text-[15px] text-charcoal-light leading-snug">{statusText(state, count, departureRadius)}</p>
         <GpsIndicator mode={mode} currentFix={currentFix} maxAccuracy={maxAccuracy} hasError={!!error} />
       </div>
       {error && (

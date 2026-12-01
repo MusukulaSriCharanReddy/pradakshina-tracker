@@ -49,7 +49,7 @@ export const TrackingDashboard: React.FC<TrackingDashboardProps> = ({ count, tar
         aria-label={`${count} of ${target} rounds`}
       >
         {/* Thread */}
-        <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="none" stroke="#E8DCC8" strokeWidth="1.2" />
+        <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="none" stroke="#E2DED6" strokeWidth="1.2" />
 
         {/* Beads */}
         {positions.map((p, i) => {
@@ -61,8 +61,8 @@ export const TrackingDashboard: React.FC<TrackingDashboardProps> = ({ count, tar
               cx={p.x}
               cy={p.y}
               r={beadRadius}
-              fill={done ? "#C47737" : "#F2EAE0"}
-              stroke={done ? "#AD6226" : "#E8DCC8"}
+              fill={done ? "#E0A21B" : "#EEEBE5"}
+              stroke={done ? "#B57F0C" : "#E2DED6"}
               strokeWidth="0.8"
               className={latest ? "bead-glow" : undefined}
             />
@@ -72,26 +72,26 @@ export const TrackingDashboard: React.FC<TrackingDashboardProps> = ({ count, tar
         {/* Meru bead and tassel: where each round starts and ends */}
         <path
           d={`M ${CENTER} ${CENTER - RADIUS + 8} l -4 13 M ${CENTER} ${CENTER - RADIUS + 8} l 0 14 M ${CENTER} ${CENTER - RADIUS + 8} l 4 13`}
-          stroke="#D9A441"
+          stroke="#E0A21B"
           strokeWidth="1.6"
           strokeLinecap="round"
         />
-        <circle cx={CENTER} cy={CENTER - RADIUS} r={Math.max(7, beadRadius + 3)} fill="#9B2C2C" />
+        <circle cx={CENTER} cy={CENTER - RADIUS} r={Math.max(7, beadRadius + 3)} fill="#A3311F" />
       </svg>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
         {isComplete ? (
           <>
-            <span className="font-deva text-4xl text-saffron">ॐ</span>
-            <span className="text-4xl font-serif font-bold text-charcoal mt-1 tabular-nums">{count}</span>
+            <span className="font-deva text-4xl text-turmeric">ॐ</span>
+            <span className="text-5xl font-serif text-charcoal mt-1 tabular-nums">{count}</span>
             <span className="text-xs text-muted-brown mt-0.5">rounds complete</span>
           </>
         ) : (
           <>
-            <span className="text-6xl font-serif font-bold text-charcoal tabular-nums leading-none">{count}</span>
+            <span className="text-7xl font-serif text-charcoal tabular-nums leading-none">{count}</span>
             <span className="text-sm text-muted-brown mt-2">of {target}</span>
             {state !== "idle" && remaining > 0 && (
-              <span className="text-[11px] text-saffron font-medium mt-1">{remaining} to go</span>
+              <span className="text-[13px] text-muted-brown mt-0.5">{remaining} to go</span>
             )}
           </>
         )}

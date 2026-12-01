@@ -32,7 +32,7 @@ export const SimulationControls: React.FC<SimulationControlsProps> = ({
   return (
     <section className="w-full rounded-3xl bg-white/70 border border-dashed border-sandstone p-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-brown">Practice walk</h3>
+        <h3 className="text-[14px] font-semibold text-charcoal">Practice walk</h3>
         <span className="text-[10px] text-muted-brown">No GPS used</span>
       </div>
 

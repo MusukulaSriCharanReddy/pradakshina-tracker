@@ -68,7 +68,7 @@ export const PocketModeOverlay: React.FC<PocketModeOverlayProps> = ({
       <div className="w-full flex items-center justify-between pt-2">
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-xs font-mono uppercase tracking-wider text-[#A89F91]">
+          <span className="text-xs text-[#A89F91]">
             {mode === "gps" ? "GPS Active in Pocket" : "Simulator Active"}
           </span>
         </div>
@@ -79,7 +79,7 @@ export const PocketModeOverlay: React.FC<PocketModeOverlayProps> = ({
           onClick={onToggleVoice}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
             voiceEnabled
-              ? "bg-[#C47737]/20 border-[#C47737] text-[#FEF3C7]"
+              ? "bg-[#E0A21B]/20 border-[#E0A21B] text-[#FEF3C7]"
               : "bg-white/5 border-white/15 text-[#7C7267]"
           }`}
         >
@@ -89,7 +89,7 @@ export const PocketModeOverlay: React.FC<PocketModeOverlayProps> = ({
 
       {/* Center Giant Ambient Counter */}
       <div className="flex flex-col items-center justify-center my-auto text-center">
-        <span className="font-deva text-sm text-[#C47737] mb-2">
+        <span className="font-deva text-sm text-[#E0A21B] mb-2">
           ॥ प्रदक्षिण पदे पदे ॥
         </span>
 
@@ -123,7 +123,7 @@ export const PocketModeOverlay: React.FC<PocketModeOverlayProps> = ({
         >
           {/* Progress fill */}
           <div
-            className="absolute left-0 top-0 bottom-0 bg-[#C47737] transition-all ease-linear"
+            className="absolute left-0 top-0 bottom-0 bg-[#E0A21B] transition-all ease-linear"
             style={{ width: `${holdProgress}%` }}
           />
 

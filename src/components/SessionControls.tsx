@@ -14,7 +14,7 @@ interface SessionControlsProps {
 }
 
 const primary =
-  "w-full h-14 rounded-2xl bg-saffron hover:bg-saffron-hover active:scale-[0.99] text-white font-semibold text-base shadow-sm shadow-saffron/25 transition-all cursor-pointer";
+  "w-full h-14 rounded-2xl bg-saffron hover:bg-saffron-hover active:scale-[0.99] text-white font-semibold text-[17px] transition-all cursor-pointer";
 const secondary =
   "h-12 rounded-2xl bg-white hover:bg-sandstone-light active:scale-[0.98] text-charcoal font-semibold text-sm border border-sandstone transition-all cursor-pointer";
 

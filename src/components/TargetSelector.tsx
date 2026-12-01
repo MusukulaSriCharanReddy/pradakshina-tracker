@@ -42,8 +42,8 @@ export const TargetSelector: React.FC<TargetSelectorProps> = ({ selectedTarget, 
   return (
     <div className="w-full">
       <div className="flex items-baseline justify-between mb-2 px-0.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-brown">Sankalpa</span>
-        <span className="text-[11px] text-muted-brown">
+        <span className="text-[14px] font-semibold text-charcoal">Sankalpa</span>
+        <span className="text-[13px] text-muted-brown">
           {preset && !customOpen ? preset.label : "Your own count"}
         </span>
       </div>
@@ -62,7 +62,7 @@ export const TargetSelector: React.FC<TargetSelectorProps> = ({ selectedTarget, 
               }}
               className={`h-10 rounded-xl text-sm font-semibold tabular-nums border transition-colors cursor-pointer ${
                 active
-                  ? "bg-saffron text-white border-saffron"
+                  ? "bg-charcoal text-ivory border-charcoal"
                   : "bg-white text-charcoal border-sandstone hover:border-saffron/60"
               }`}
             >
@@ -76,7 +76,7 @@ export const TargetSelector: React.FC<TargetSelectorProps> = ({ selectedTarget, 
           aria-label="Custom number of rounds"
           onClick={() => setCustomOpen(true)}
           className={`h-10 rounded-xl text-sm border transition-colors cursor-pointer ${
-            customOpen ? "bg-saffron text-white border-saffron" : "bg-white text-muted-brown border-sandstone hover:border-saffron/60"
+            customOpen ? "bg-charcoal text-ivory border-charcoal" : "bg-white text-muted-brown border-sandstone hover:border-saffron/60"
           }`}
         >
           ✎

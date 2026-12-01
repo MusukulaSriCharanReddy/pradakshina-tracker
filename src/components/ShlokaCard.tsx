@@ -14,34 +14,32 @@ export const ShlokaCard: React.FC<ShlokaCardProps> = ({ shloka, showTransliterat
   return (
     <section
       aria-label="Shloka"
-      className="w-full rounded-3xl bg-white/80 border border-sandstone px-5 pt-4 pb-3 text-center shadow-xs"
+      className="w-full px-1 pt-1 text-center"
     >
       <div key={shloka.id} className="shloka-in">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-saffron">
-          {shloka.deity}
-        </p>
+        <p className="text-[13px] font-medium text-saffron">{shloka.deity}</p>
         <p
           lang="sa"
-          className="font-deva text-[17px] sm:text-lg leading-[1.85] text-charcoal whitespace-pre-line mt-2"
+          className="font-deva text-[19px] sm:text-xl leading-[1.9] text-charcoal whitespace-pre-line mt-2"
         >
           {shloka.devanagari}
         </p>
         {showTransliteration && (
-          <p className="text-[12px] italic leading-relaxed text-muted-brown whitespace-pre-line mt-2">
+          <p className="font-serif text-[13px] italic leading-relaxed text-muted-brown whitespace-pre-line mt-2">
             {shloka.transliteration}
           </p>
         )}
-        <p className="text-[13px] leading-relaxed text-charcoal-light mt-3">{shloka.meaning}</p>
+        <p className="text-[15px] leading-relaxed text-charcoal-light mt-3 max-w-[34ch] mx-auto">{shloka.meaning}</p>
       </div>
 
-      <div className="flex items-center justify-between mt-3 pt-2 border-t border-sandstone/70">
-        <span className="text-[10px] text-muted-brown">{shloka.source}</span>
+      <div className="flex items-center justify-center gap-4 mt-3">
+        <span className="text-[12px] text-muted-brown">{shloka.source}</span>
         <button
           type="button"
           onClick={onNext}
-          className="text-[11px] font-semibold text-saffron hover:text-saffron-hover px-2 py-1 -mr-2 rounded-lg cursor-pointer"
+          className="text-[12px] font-semibold text-saffron hover:text-saffron-hover underline underline-offset-4 decoration-saffron/30 px-1 py-1 rounded cursor-pointer"
         >
-          Another shloka ↻
+          Another shloka
         </button>
       </div>
     </section>

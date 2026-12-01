@@ -104,7 +104,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 pb-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-saffron mt-1">On each round</h3>
+          <h3 className="text-[14px] font-semibold text-charcoal mt-1">On each round</h3>
           <div className="rounded-2xl bg-white border border-sandstone px-4 mt-2">
             <Toggle
               label="Temple bell"
@@ -144,7 +144,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             />
           </div>
 
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-saffron mt-5">Shlokas</h3>
+          <h3 className="text-[14px] font-semibold text-charcoal mt-5">Shlokas</h3>
           <div className="rounded-2xl bg-white border border-sandstone px-4 mt-2">
             <Toggle
               label="Show transliteration"
@@ -154,7 +154,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             />
           </div>
 
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-saffron mt-5">Practice</h3>
+          <h3 className="text-[14px] font-semibold text-charcoal mt-5">Practice</h3>
           <div className="rounded-2xl bg-white border border-sandstone px-4 mt-2">
             <Toggle
               label="Practice mode"
@@ -166,7 +166,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           <details className="mt-5 group">
-            <summary className="text-[11px] font-semibold uppercase tracking-wider text-saffron cursor-pointer list-none flex items-center gap-1">
+            <summary className="text-[14px] font-semibold text-charcoal cursor-pointer list-none flex items-center gap-1">
               <span className="group-open:rotate-90 transition-transform">›</span> GPS tuning
             </summary>
             <div className="rounded-2xl bg-white border border-sandstone px-4 mt-2">
