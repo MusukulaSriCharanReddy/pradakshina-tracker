@@ -4,6 +4,8 @@ import React from "react";
 import type { LocationPoint, TrackingMode, TrackingState } from "@/types/session";
 import type { LocationError } from "@/lib/location-provider";
 import { GpsIndicator } from "@/components/GpsIndicator";
+import { Bilingual } from "@/components/Bilingual";
+import { statusLine } from "@/lib/telugu-text";
 
 interface TrackingStatusProps {
   state: TrackingState;
@@ -14,23 +16,6 @@ interface TrackingStatusProps {
   maxAccuracy: number;
   departureRadius: number;
   error: LocationError | null;
-}
-
-function statusText(state: TrackingState, count: number, departureRadius: number): string {
-  switch (state) {
-    case "idle":
-      return "Stand before the deity, choose your rounds, and begin.";
-    case "waiting-for-departure":
-      return count === 0
-        ? `Point A is set. Begin walking (go more than ${departureRadius}m away).`
-        : `Round ${count} done. Keep walking for round ${count + 1}.`;
-    case "waiting-for-return":
-      return `Walking round ${count + 1}. Return to Point A to complete it.`;
-    case "paused":
-      return "Paused. Rounds are not counted.";
-    case "completed":
-      return "Sankalpa fulfilled. ॐ तत् सत्";
-  }
 }
 
 /** One calm line about what to do now, plus GPS quality and any problem. */
@@ -46,7 +31,7 @@ export const TrackingStatus: React.FC<TrackingStatusProps> = ({
   return (
     <div className="w-full flex flex-col gap-2" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[15px] text-charcoal-light leading-snug">{statusText(state, count, departureRadius)}</p>
+        <Bilingual line={statusLine(state, count, departureRadius)} teClassName="text-[16px] leading-snug" />
         <GpsIndicator mode={mode} currentFix={currentFix} maxAccuracy={maxAccuracy} hasError={!!error} />
       </div>
       {error && (

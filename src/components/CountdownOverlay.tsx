@@ -3,6 +3,7 @@
 import React from "react";
 import type { LocatingInfo } from "@/hooks/use-pradakshina-session";
 import type { TrackingMode } from "@/types/session";
+import { COUNTDOWN } from "@/lib/telugu-text";
 
 interface CountdownOverlayProps {
   /** 3, 2, 1, or 0 (= "Begin"); null while searching for satellites */
@@ -33,9 +34,18 @@ export const CountdownOverlay: React.FC<CountdownOverlayProps> = ({ count, locat
           )}
         </div>
 
-        <h3 className="text-base font-serif font-bold text-charcoal mt-5">
-          {isGo ? "Begin your pradakshina" : isLocating ? "Finding your place" : "Stand still at Point A"}
+        <h3
+          key={isGo ? "go" : isLocating ? "loc" : "still"}
+          lang="te-Latn"
+          className="font-inscribe italic text-[18px] text-ink mt-5 leading-snug inscribe"
+        >
+          {isGo ? COUNTDOWN.go.te : isLocating ? COUNTDOWN.locating.te : COUNTDOWN.still.te}
         </h3>
+        {!isGo && (
+          <p className="text-[12px] font-semibold text-charcoal-light mt-0.5">
+            {isLocating ? COUNTDOWN.locating.en : COUNTDOWN.still.en}
+          </p>
+        )}
         <p className="text-xs text-muted-brown mt-1.5 leading-relaxed">
           {isGo
             ? "Point A is set. Walk freely, with devotion."
@@ -54,7 +64,7 @@ export const CountdownOverlay: React.FC<CountdownOverlayProps> = ({ count, locat
             onClick={onCancel}
             className="mt-6 px-5 py-2 rounded-xl text-xs font-semibold text-muted-brown hover:text-charcoal border border-sandstone cursor-pointer"
           >
-            Cancel
+            {COUNTDOWN.cancel}
           </button>
         )}
       </div>

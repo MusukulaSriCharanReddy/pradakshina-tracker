@@ -1,22 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Mukta, Tiro_Devanagari_Sanskrit } from "next/font/google";
+// Fonts are bundled with the app (no Google Fonts call), so the app stays private and works offline.
+// Mukta: Indian humanist face for the interface.
+// Tiro Devanagari Sanskrit: Sanskrit verses + full IAST letters for the Roman-script Telugu lines.
+// Cinzel: carved-stone capitals for headings and buttons.
+import "@fontsource/mukta/400.css";
+import "@fontsource/mukta/500.css";
+import "@fontsource/mukta/600.css";
+import "@fontsource/mukta/700.css";
+import "@fontsource/tiro-devanagari-sanskrit/400.css";
+import "@fontsource/tiro-devanagari-sanskrit/400-italic.css";
+import "@fontsource/cinzel/500.css";
+import "@fontsource/cinzel/700.css";
 import "./globals.css";
-
-// Mukta: an Indian humanist face for the interface. Tiro Devanagari Sanskrit: made for Sanskrit verses.
-const mukta = Mukta({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin", "devanagari"],
-  variable: "--font-mukta",
-  display: "swap",
-});
-
-const tiro = Tiro_Devanagari_Sanskrit({
-  weight: "400",
-  style: ["normal", "italic"],
-  subsets: ["latin", "devanagari"],
-  variable: "--font-tiro",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Pradakshina — Temple Round Counter",
@@ -37,7 +32,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`h-full ${mukta.variable} ${tiro.variable}`}>
+    <html lang="en" className="h-full">
       <body className="min-h-full bg-ivory text-charcoal antialiased selection:bg-sandstone">
         {children}
       </body>

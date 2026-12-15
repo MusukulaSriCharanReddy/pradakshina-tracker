@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { TrackingState } from "@/types/session";
+import { T } from "@/lib/telugu-text";
 
 interface TrackingDashboardProps {
   count: number;
@@ -83,15 +84,26 @@ export const TrackingDashboard: React.FC<TrackingDashboardProps> = ({ count, tar
         {isComplete ? (
           <>
             <span className="font-deva text-4xl text-turmeric">ॐ</span>
-            <span className="text-5xl font-serif text-charcoal mt-1 tabular-nums">{count}</span>
-            <span className="text-xs text-muted-brown mt-0.5">rounds complete</span>
+            <span key={count} className="text-5xl font-caps font-bold text-charcoal mt-1 tabular-nums gold-glint">{count}</span>
+            <span className="font-inscribe italic text-[14px] text-ink mt-0.5">{T.complete.te}</span>
+            <span className="text-[11px] text-muted-brown">{T.complete.en}</span>
           </>
         ) : (
           <>
-            <span className="text-7xl font-serif text-charcoal tabular-nums leading-none">{count}</span>
-            <span className="text-sm text-muted-brown mt-2">of {target}</span>
+            <span
+              key={count}
+              className={`text-7xl font-caps font-bold text-charcoal tabular-nums leading-none ${count > 0 ? "gold-glint" : ""}`}
+            >
+              {count}
+            </span>
+            <span className="font-caps text-[13px] tracking-[0.12em] text-muted-brown mt-2">{T.ofTarget(target)}</span>
+            <span className="font-inscribe italic text-[13px] text-muted-brown">
+              {T.roundsWord.te} · <span className="not-italic font-sans">{T.roundsWord.en}</span>
+            </span>
             {state !== "idle" && remaining > 0 && (
-              <span className="text-[13px] text-muted-brown mt-0.5">{remaining} to go</span>
+              <span className="font-inscribe italic text-[13px] text-saffron mt-0.5">
+                {T.remaining(remaining).te}
+              </span>
             )}
           </>
         )}

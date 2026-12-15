@@ -6,6 +6,7 @@ import {
   getCompletedSessions,
   clearCompletedHistory,
 } from "@/lib/session-storage";
+import { T } from "@/lib/telugu-text";
 import { formatDistance, formatDuration } from "@/components/SessionSummaryModal";
 
 interface SessionHistoryViewProps {
@@ -24,7 +25,8 @@ export const SessionHistoryView: React.FC<SessionHistoryViewProps> = ({ onClose 
       <div className="w-full max-w-md bg-ivory rounded-t-3xl sm:rounded-3xl shadow-xl border border-sandstone flex flex-col max-h-[85dvh]">
         <div className="flex items-start justify-between px-5 pt-5 pb-3">
           <div>
-            <h2 className="text-lg font-serif font-bold text-charcoal">History</h2>
+            <h2 lang="te-Latn" className="font-inscribe italic text-[21px] text-ink leading-tight">{T.history.te}</h2>
+            <p className="font-caps text-[10.5px] tracking-[0.16em] text-muted-brown">{T.history.en}</p>
             <p className="text-[12px] text-muted-brown">
               <span className="font-semibold text-saffron">{totalRounds} rounds</span> across {real.length} temple
               visits

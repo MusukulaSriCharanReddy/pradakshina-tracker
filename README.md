@@ -46,6 +46,7 @@ Walk any path, direction, or speed. No route calibration or geometric shape vali
 
 ## Features
 
+- **Ancient Telugu interface:** every main line is written in classical Telugu in Roman letters (*Pradakshina Prārambham*, *Mūla sthānam*, *Sankalpa Siddhi*), with a small English line underneath. Shlokas sit on a palm-leaf (tāḷapatra) card, Telugu lines appear with an ink-sweep animation, and the count glows like gold leaf on each new round.
 - **A new shloka on every visit:** 28 traditional verses (Ganesha, Shiva, Devi, Vishnu, Krishna, Rama, Hanuman, the Gita, the Upanishads) in Devanagari, with transliteration and meaning. A fresh one appears on each refresh and, optionally, after every round. It never repeats the last one.
 - **Japa-mala progress:** each round lights a bead on a 108-bead mala, with the meru bead marking Point A.
 - **Automatic GPS counting:** leave Point A, come back, and the round is counted. No tapping.
@@ -56,6 +57,19 @@ Walk any path, direction, or speed. No route calibration or geometric shape vali
 - **Practice mode:** try a full pradakshina at home, without GPS.
 - **Private:** sessions, history and settings stay in the browser on this phone. No accounts, no servers, no ads.
 - **Installable:** add to the home screen. The screen stays awake while you walk.
+
+---
+
+## Screenshots & Demo
+
+<p align="center">
+  <img src="pradakshina-tracker-docs/media/screenshots/01_home.png" alt="Home: palm-leaf shloka, japa mala and sankalpa" width="24%" />
+  <img src="pradakshina-tracker-docs/media/screenshots/06_round_1_done.png" alt="First round counted" width="24%" />
+  <img src="pradakshina-tracker-docs/media/screenshots/07_pocket_mode.png" alt="Mauna Vratam pocket mode" width="24%" />
+  <img src="pradakshina-tracker-docs/media/screenshots/08_sankalpa_siddhi.png" alt="Sankalpa Siddhi summary" width="24%" />
+</p>
+
+▶ [Watch the 37-second demo (practice mode)](pradakshina-tracker-docs/media/Pradakshina_Tracker_demo.mp4) · More notes on how it works, the data it uses and similar apps: [MARKET_AND_TECH.md](pradakshina-tracker-docs/MARKET_AND_TECH.md)
 
 ---
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { CompletedSessionRecord } from "@/lib/session-storage";
+import { SUMMARY } from "@/lib/telugu-text";
 
 export const APP_URL = "https://pradakshina-tracker-steel.vercel.app";
 
@@ -76,23 +77,26 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
         </button>
 
         <p className="font-deva text-[15px] text-saffron">॥ सङ्कल्प सिद्धिः ॥</p>
-        <h2 className="text-lg font-serif font-bold text-charcoal mt-1">
-          {fulfilled ? "Sankalpa fulfilled" : "Pradakshina offered"}
+        <h2 lang="te-Latn" className="font-inscribe italic text-[22px] text-ink mt-1 inscribe">
+          {fulfilled ? SUMMARY.fulfilled.te : SUMMARY.offered.te}
         </h2>
+        <p className="text-[12px] font-semibold text-charcoal-light">
+          {fulfilled ? SUMMARY.fulfilled.en : SUMMARY.offered.en}
+        </p>
         <p className="text-[11px] text-muted-brown">{summary.date}</p>
 
         <div className="my-5 flex items-baseline gap-1.5">
-          <span className="text-5xl font-serif font-bold text-charcoal tabular-nums">{summary.completedRounds}</span>
+          <span className="text-5xl font-caps font-bold text-charcoal tabular-nums gold-glint">{summary.completedRounds}</span>
           <span className="text-lg text-muted-brown tabular-nums">/ {summary.targetRounds}</span>
         </div>
 
         <div className="grid grid-cols-2 w-full rounded-2xl bg-white border border-sandstone divide-x divide-sandstone">
           <div className="py-3">
-            <p className="text-[12px] text-muted-brown">Time</p>
+            <p className="text-[12px] text-muted-brown"><span className="font-inscribe italic text-ink">{SUMMARY.time.te}</span> · {SUMMARY.time.en}</p>
             <p className="text-sm font-semibold text-charcoal tabular-nums">{formatDuration(summary.durationSeconds)}</p>
           </div>
           <div className="py-3">
-            <p className="text-[12px] text-muted-brown">Walked</p>
+            <p className="text-[12px] text-muted-brown"><span className="font-inscribe italic text-ink">{SUMMARY.walked.te}</span> · {SUMMARY.walked.en}</p>
             <p className="text-sm font-semibold text-charcoal tabular-nums">
               ≈ {formatDistance(summary.approximateDistanceMeters)}
             </p>

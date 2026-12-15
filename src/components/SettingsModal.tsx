@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { T } from "@/lib/telugu-text";
 import {
   type UserSettings,
   DEFAULT_USER_SETTINGS,
@@ -92,7 +93,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-charcoal/40 backdrop-blur-sm">
       <div className="w-full max-w-md bg-ivory rounded-t-3xl sm:rounded-3xl shadow-xl border border-sandstone flex flex-col max-h-[90dvh]">
         <div className="flex items-center justify-between px-5 pt-5 pb-3">
-          <h2 className="text-lg font-serif font-bold text-charcoal">Settings</h2>
+          <div>
+            <h2 lang="te-Latn" className="font-inscribe italic text-[21px] text-ink leading-tight">{T.settings.te}</h2>
+            <p className="font-caps text-[10.5px] tracking-[0.16em] text-muted-brown">{T.settings.en}</p>
+          </div>
           <button
             type="button"
             onClick={onClose}

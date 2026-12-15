@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { TargetPreset } from "@/types/session";
+import { T } from "@/lib/telugu-text";
 
 interface TargetSelectorProps {
   selectedTarget: number;
@@ -11,15 +12,17 @@ interface TargetSelectorProps {
 export interface TemplePresetInfo {
   count: TargetPreset;
   label: string;
+  /** Roman-script Telugu name */
+  te: string;
 }
 
 export const TEMPLE_PRESETS: TemplePresetInfo[] = [
-  { count: 3, label: "Daily darshan" },
-  { count: 9, label: "Navagraha" },
-  { count: 11, label: "Rudra · Ekadasha" },
-  { count: 21, label: "Vrata · Devi" },
-  { count: 51, label: "Shakti" },
-  { count: 108, label: "Full mala" },
+  { count: 3, label: "Daily darshan", te: "Nitya Darśanam" },
+  { count: 9, label: "Navagraha", te: "Navagraha Pradakṣiṇa" },
+  { count: 11, label: "Rudra · eleven", te: "Ēkādaśa Rudra" },
+  { count: 21, label: "Vow · Devi", te: "Vratam · Dēvi" },
+  { count: 51, label: "Shakti", te: "Śakti Pīṭham" },
+  { count: 108, label: "Full mala", te: "Pūrṇa Japamāla" },
 ];
 
 const MAX_TARGET = 1008;
@@ -42,9 +45,12 @@ export const TargetSelector: React.FC<TargetSelectorProps> = ({ selectedTarget, 
   return (
     <div className="w-full">
       <div className="flex items-baseline justify-between mb-2 px-0.5">
-        <span className="text-[14px] font-semibold text-charcoal">Sankalpa</span>
-        <span className="text-[13px] text-muted-brown">
-          {preset && !customOpen ? preset.label : "Your own count"}
+        <span className="font-caps text-[13px] font-bold tracking-[0.16em] text-charcoal">{T.sankalpa.caps}</span>
+        <span key={selectedTarget + String(customOpen)} className="text-right leading-tight">
+          <span className="block font-inscribe italic text-[14px] text-ink inscribe">
+            {preset && !customOpen ? preset.te : T.custom.te}
+          </span>
+          <span className="block text-[11px] text-muted-brown">{preset && !customOpen ? preset.label : T.custom.en}</span>
         </span>
       </div>
 
@@ -60,7 +66,7 @@ export const TargetSelector: React.FC<TargetSelectorProps> = ({ selectedTarget, 
                 setCustomOpen(false);
                 onSelectTarget(p.count);
               }}
-              className={`h-10 rounded-xl text-sm font-semibold tabular-nums border transition-colors cursor-pointer ${
+              className={`h-10 rounded-xl text-sm font-caps font-bold tabular-nums border transition-colors cursor-pointer ${
                 active
                   ? "bg-charcoal text-ivory border-charcoal"
                   : "bg-white text-charcoal border-sandstone hover:border-saffron/60"
@@ -91,7 +97,7 @@ export const TargetSelector: React.FC<TargetSelectorProps> = ({ selectedTarget, 
             autoFocus
             value={customValue}
             onChange={onCustomChange}
-            placeholder="Number of rounds"
+            placeholder={T.customPlaceholder}
             aria-invalid={customInvalid}
             className="flex-1 h-10 px-3 rounded-xl bg-white border border-sandstone text-sm font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-saffron"
           />

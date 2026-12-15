@@ -15,9 +15,14 @@
   --color-charcoal-light: #4E4842;
   --color-muted-brown: #857C72;
 
-  --font-sans: var(--font-mukta), "Nirmala UI", system-ui, sans-serif;
-  --font-serif: var(--font-tiro), "Noto Serif Devanagari", Georgia, serif;
-  --font-deva: var(--font-tiro), "Noto Serif Devanagari", "Nirmala UI", "Mangal", serif;
+  --color-ink: #3B2414;
+  --color-palm: #EAD7A8;
+
+  --font-sans: "Mukta", "Nirmala UI", system-ui, sans-serif;
+  --font-serif: "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", Georgia, serif;
+  --font-deva: "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", "Nirmala UI", "Mangal", serif;
+  --font-inscribe: "Tiro Devanagari Sanskrit", "Noto Serif", Georgia, serif;
+  --font-caps: "Cinzel", "Trajan Pro", Georgia, serif;
 }
 
 html {
@@ -72,9 +77,106 @@ body {
   animation: bead-glow 1.8s ease-in-out infinite;
 }
 
+/*
+ * Tala-patra: a palm-leaf manuscript, the way Telugu texts were written for centuries.
+ * Warm leaf colour, faint fibres running along the leaf, darker burnt edges and
+ * the two string holes that bound the leaves together.
+ */
+.tala-patra {
+  position: relative;
+  border-radius: 22px / 60px;
+  padding: 18px 26px 14px;
+  color: #3B2414;
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 82, 30, 0.07) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, #F1E2BB 0%, #E8D19C 55%, #DDBF83 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(122, 84, 34, 0.25),
+    inset 0 0 26px rgba(122, 76, 22, 0.28),
+    0 8px 22px -12px rgba(78, 50, 18, 0.45);
+}
+.tala-patra::before,
+.tala-patra::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: #F7F7F3;
+  box-shadow: inset 0 1px 2px rgba(60, 36, 10, 0.55);
+}
+.tala-patra::before {
+  left: 9px;
+}
+.tala-patra::after {
+  right: 9px;
+}
+
+/* A thin carved divider with a diamond, like the bands on temple pillars */
+.stone-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #B57F0C;
+}
+.stone-rule::before,
+.stone-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(163, 49, 31, 0.35), transparent);
+}
+
+/*
+ * Inscribe: text appears as if a stylus is writing it, left to right, with a
+ * soft gold glint at the writing edge. Re-runs whenever the line changes.
+ */
+@keyframes inscribe {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+    text-shadow: 0 0 10px rgba(224, 162, 27, 0.65);
+  }
+  to {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+    text-shadow: 0 0 0 rgba(224, 162, 27, 0);
+  }
+}
+.inscribe {
+  -webkit-mask-image: linear-gradient(90deg, #000 45%, rgba(0, 0, 0, 0.15) 50%, transparent 55%);
+  mask-image: linear-gradient(90deg, #000 45%, rgba(0, 0, 0, 0.15) 50%, transparent 55%);
+  -webkit-mask-size: 230% 100%;
+  mask-size: 230% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: inscribe 1.4s cubic-bezier(0.3, 0.6, 0.3, 1) both;
+}
+
+/* The big count glints like gold leaf when a round is added */
+@keyframes gold-glint {
+  0% {
+    color: #E0A21B;
+    text-shadow: 0 0 18px rgba(224, 162, 27, 0.7);
+  }
+  100% {
+    color: #2A2724;
+    text-shadow: 0 0 0 rgba(224, 162, 27, 0);
+  }
+}
+.gold-glint {
+  animation: gold-glint 1.6s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shloka-in,
-  .bead-glow {
+  .bead-glow,
+  .inscribe,
+  .gold-glint {
     animation: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }

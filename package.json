@@ -33,6 +33,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/mukta": "^5.3.1",
+    "@fontsource/tiro-devanagari-sanskrit": "^5.3.1",
     "next": "16.4.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"

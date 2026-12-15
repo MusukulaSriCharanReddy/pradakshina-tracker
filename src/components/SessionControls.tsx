@@ -2,6 +2,8 @@
 
 import React from "react";
 import type { TrackingState } from "@/types/session";
+import { CapsLabel } from "@/components/Bilingual";
+import { T } from "@/lib/telugu-text";
 
 interface SessionControlsProps {
   state: TrackingState;
@@ -14,9 +16,9 @@ interface SessionControlsProps {
 }
 
 const primary =
-  "w-full h-14 rounded-2xl bg-saffron hover:bg-saffron-hover active:scale-[0.99] text-white font-semibold text-[17px] transition-all cursor-pointer";
+  "w-full h-16 rounded-2xl bg-saffron hover:bg-saffron-hover active:scale-[0.99] text-white font-bold text-[15px] transition-all shadow-[0_8px_20px_-10px_rgba(163,49,31,0.8)] cursor-pointer";
 const secondary =
-  "h-12 rounded-2xl bg-white hover:bg-sandstone-light active:scale-[0.98] text-charcoal font-semibold text-sm border border-sandstone transition-all cursor-pointer";
+  "h-14 rounded-2xl bg-white hover:bg-sandstone-light active:scale-[0.98] text-charcoal font-semibold text-sm border border-sandstone transition-all cursor-pointer";
 
 export const SessionControls: React.FC<SessionControlsProps> = ({
   state,
@@ -30,7 +32,7 @@ export const SessionControls: React.FC<SessionControlsProps> = ({
   if (state === "idle") {
     return (
       <button type="button" onClick={onBegin} className={primary}>
-        Begin Pradakshina
+        <CapsLabel caps={T.begin.caps} en={T.begin.en} />
       </button>
     );
   }
@@ -38,7 +40,7 @@ export const SessionControls: React.FC<SessionControlsProps> = ({
   if (state === "completed") {
     return (
       <button type="button" onClick={onNewSankalpa} className={primary}>
-        New sankalpa
+        <CapsLabel caps={T.newSankalpa.caps} en={T.newSankalpa.en} />
       </button>
     );
   }
@@ -48,19 +50,19 @@ export const SessionControls: React.FC<SessionControlsProps> = ({
     <div className="w-full flex flex-col gap-2.5">
       <div className="grid grid-cols-2 gap-2.5">
         <button type="button" onClick={paused ? onResume : onPause} className={secondary}>
-          {paused ? "Resume" : "Pause"}
+          {paused ? <CapsLabel caps={T.resume.caps} en={T.resume.en} /> : <CapsLabel caps={T.pause.caps} en={T.pause.en} />}
         </button>
         <button type="button" onClick={onEnd} className={`${secondary} text-kumkum`}>
-          End
+          <CapsLabel caps={T.end.caps} en={T.end.en} />
         </button>
       </div>
       {!paused && (
         <button
           type="button"
           onClick={onEnterPocketMode}
-          className="h-11 rounded-2xl bg-charcoal hover:bg-[#2A241E] text-ivory text-xs font-semibold tracking-wide cursor-pointer"
+          className="h-14 rounded-2xl bg-charcoal hover:bg-[#2A241E] text-ivory text-[13px] font-bold cursor-pointer"
         >
-          Pocket mode · dark screen, bell on each round
+          <CapsLabel caps={T.pocket.caps} en={T.pocket.en} />
         </button>
       )}
     </div>

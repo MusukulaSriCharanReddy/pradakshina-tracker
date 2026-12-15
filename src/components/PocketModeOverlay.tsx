@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { pocketLine } from "@/lib/telugu-text";
 import { TrackingState, TrackingMode } from "@/types/session";
 
 interface PocketModeOverlayProps {
@@ -93,20 +94,26 @@ export const PocketModeOverlay: React.FC<PocketModeOverlayProps> = ({
           ॥ प्रदक्षिण पदे पदे ॥
         </span>
 
-        <div className="text-8xl sm:text-9xl font-serif font-extrabold text-[#FEF3C7] tracking-tight drop-shadow-sm">
+        <div key={count} className="text-8xl sm:text-9xl font-caps font-bold text-[#FEF3C7] tracking-tight drop-shadow-sm">
           {count}
         </div>
 
-        <div className="text-sm font-medium text-[#A89F91] mt-2">
-          of <span className="text-[#FEF3C7] font-bold">{target}</span> rounds
+        <div className="font-caps text-sm text-[#A89F91] mt-2 tracking-[0.12em]">
+          / <span className="text-[#FEF3C7] font-bold">{target}</span>
+          <span className="block font-inscribe italic normal-case tracking-normal text-[13px] mt-0.5">pradakṣiṇalu · rounds</span>
         </div>
 
         {/* State Status Text */}
-        <div className="mt-5 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-[#E8DCC8]">
-          {state === "waiting-for-departure" && (count === 0 ? "Begin walking" : `Round ${count} done · keep walking`)}
-          {state === "waiting-for-return" && `Walking round ${count + 1} · return to Point A`}
-          {state === "paused" && "Paused"}
-          {state === "completed" && "Pradakshina Completed! 🙏"}
+        <div className="mt-5 px-5 py-2 rounded-2xl bg-white/5 border border-white/10 text-xs text-[#E8DCC8]">
+          {(() => {
+            const line = pocketLine(state, count);
+            return line ? (
+              <span key={line.te} className="flex flex-col items-center">
+                <span className="font-inscribe italic text-[15px] text-[#FEF3C7] inscribe">{line.te}</span>
+                <span className="text-[11px] text-[#A89F91]">{line.en}</span>
+              </span>
+            ) : null;
+          })()}
         </div>
       </div>
 

@@ -14,6 +14,8 @@ import { PocketModeOverlay } from "@/components/PocketModeOverlay";
 import { SessionSummaryModal } from "@/components/SessionSummaryModal";
 import { SessionHistoryView } from "@/components/SessionHistoryView";
 import { SettingsModal } from "@/components/SettingsModal";
+import { Bilingual } from "@/components/Bilingual";
+import { INVOCATION, T } from "@/lib/telugu-text";
 
 const IconButton: React.FC<{ label: string; onClick: () => void; children: React.ReactNode }> = ({
   label,
@@ -47,16 +49,22 @@ export function PradakshinaApp() {
         {/* Header */}
         <header className="flex items-center justify-between">
           <div>
-            <p className="font-deva text-[13px] text-saffron">॥ श्री गणेशाय नमः ॥</p>
-            <h1 className="text-[28px] font-serif text-charcoal leading-tight">Pradakshina</h1>
+            <p className="font-inscribe italic text-[13px] text-saffron inscribe">{INVOCATION}</p>
+            <h1 className="text-[25px] font-caps font-bold tracking-[0.12em] text-charcoal leading-tight mt-0.5">
+              {T.appName}
+            </h1>
+            <p className="font-inscribe italic text-[12.5px] text-muted-brown -mt-0.5">
+              {T.appSub.te}
+              <span className="block not-italic font-sans text-[11px] -mt-0.5">{T.appSub.en}</span>
+            </p>
           </div>
           <div className="flex items-center gap-1">
-            <IconButton label="History" onClick={() => setShowHistory(true)}>
+            <IconButton label={`${T.history.te} · ${T.history.en}`} onClick={() => setShowHistory(true)}>
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </IconButton>
-            <IconButton label="Settings" onClick={() => setShowSettings(true)}>
+            <IconButton label={`${T.settings.te} · ${T.settings.en}`} onClick={() => setShowSettings(true)}>
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path
                   strokeLinecap="round"
@@ -121,11 +129,11 @@ export function PradakshinaApp() {
           />
         )}
 
-        <p className="text-center text-[12px] text-muted-brown leading-relaxed mt-auto pt-2">
-          Walk any path, at any pace. Each return to where you began is one round.
-          <br />
-          Your location never leaves this phone.
-        </p>
+        <footer className="mt-auto pt-2 flex flex-col gap-3 text-center">
+          <div className="stone-rule text-[10px]" aria-hidden="true">◆</div>
+          <Bilingual line={T.footer} className="items-center" teClassName="text-[13.5px] leading-relaxed max-w-[36ch]" enClassName="text-[11.5px]" />
+          <Bilingual line={T.privacy} className="items-center" teClassName="text-[13px]" enClassName="text-[11.5px]" />
+        </footer>
       </main>
 
       {(s.countdown !== null || s.locating !== null) && (
